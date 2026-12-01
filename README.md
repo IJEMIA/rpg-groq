@@ -25,13 +25,33 @@ tu navegador.
 
 ## 🧑‍🤝‍🧑 Personajes
 
-| Personaje | Rol | Pista que da |
-|---|---|---|
-| Elda | Anciana sabia | Da la misión y marca las 3 zonas de las gemas |
-| Bram | Herrero | Vio un brillo cerca del estanque |
-| Lira | Mercader | Vende pociones (5 monedas) y señala a Pipo |
-| Tobías | Guardia | Advierte del borde del bosque |
-| Pipo | Niño | Esconde su «tesoro» detrás del gran roble |
+Cada personaje tiene su personalidad visible: en el botón **«👥 Personajes»**
+ves sus rasgos (por ejemplo, Elda: sabia, pausada, refranes) y lo que está
+haciendo en ese momento. Esos mismos rasgos aparecen arriba del chat cuando
+hablas con ellos.
+
+| Personaje | Rol | Rasgos | Pista que da |
+|---|---|---|---|
+| Elda | Anciana sabia | Sabia, pausada, refranes, protectora | Da la misión y marca las 3 zonas de las gemas |
+| Bram | Herrero | Ruidoso, directo, orgulloso | Vio un brillo cerca del estanque |
+| Lira | Mercader | Astuta, regateadora, simpática | Vende pociones (5 monedas) y señala a Pipo |
+| Tobías | Guardia | Serio, vigilante, leal | Advierte del borde del bosque |
+| Pipo | Niño | Curioso, travieso, sueña despierto | Esconde su «tesoro» detrás del gran roble |
+
+## 🚶 El pueblo vive solo: movimiento y charlas con Groq
+
+Los personajes ya no están quietos esperando:
+
+- **Movimiento con IA:** cada 30 segundos Groq decide a dónde va cada uno
+  (plaza, estanque, gran roble, fragua, tienda, casa de Elda, borde del
+  bosque) y qué hace allí, según su personalidad. El botón
+  **«🎲 Que decida Groq»** fuerza una decisión inmediata y
+  **«🚶 Movimiento IA»** lo enciende o apaga. Sin clave de Groq, se mueven a
+  destinos aleatorios.
+- **Charlas entre ellos:** cuando dos personajes se encuentran, Groq escribe
+  un intercambio corto entre ellos (3 turnos) con su personalidad. Se ve en
+  burbujas sobre el pueblo y queda registrado en **«Charlas del pueblo»** en
+  el panel lateral. Sin IA, usan sus respuestas fijas.
 
 ## ➕ Añadir un personaje
 

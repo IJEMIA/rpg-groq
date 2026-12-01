@@ -111,6 +111,31 @@
   }
   #pad button{margin:0; padding:0; font-size:16px; background:rgba(255,255,255,.15); color:#fff; border-color:#fff;}
   @media (pointer:coarse){ #pad{display:grid;} }
+  /* ---- Panel de personajes y charlas ---- */
+  .rasgo{
+    display:inline-block; font-size:8px; background:#33502f; color:#c8e6c9;
+    border:1px solid var(--borde); border-radius:10px; padding:3px 7px; margin:2px 3px 2px 0;
+  }
+  #charlas-log{max-height:92px; overflow-y:auto; font-size:8px; line-height:1.9;}
+  #charlas-log .linea{margin-bottom:4px;}
+  #charlas-log .linea b{color:var(--acento);}
+  #panel-personajes{
+    display:none; position:fixed; inset:0; background:rgba(10,20,12,.92); z-index:45;
+    align-items:flex-start; justify-content:center; padding:20px 12px; overflow-y:auto;
+  }
+  #panel-personajes .tarjeta{
+    background:var(--panel); border:3px solid var(--borde); border-radius:12px;
+    max-width:560px; width:100%; padding:18px;
+  }
+  #panel-personajes h2{font-size:13px; color:var(--acento); margin-bottom:12px; line-height:1.6;}
+  .npc-card{
+    background:#10200f; border:2px solid #33502f; border-radius:8px;
+    padding:10px; margin-bottom:10px; font-size:9px; line-height:1.9;
+  }
+  .npc-card .nombre{font-size:11px; color:var(--acento);}
+  .npc-card .actividad{color:#bbdefb;}
+  .punto{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle;}
+  button.activo{background:var(--acento2); color:#123;}
   @media (max-width:640px){
     h1{font-size:13px;}
     #charla-mensajes{height:180px;}
@@ -129,9 +154,22 @@
   <div id="hud">
     <div class="caja" id="mision">📜 <b>Misión:</b> Las 3 gemas de luz se perdieron en Villa Bruma. Encuéntralas y vuelve con Elda.</div>
     <div class="caja" id="inventario">🎒 <b>Inventario:</b> Gemas 0/3 · Monedas 0 · Pociones 0</div>
+    <div class="caja" id="charlas-log">💬 <b>Charlas del pueblo:</b><br><span style="color:#9e9e9e;">Los personajes aún no han charlado entre ellos...</span></div>
     <div class="caja">
       <button id="btn-clave" class="sec">🔑 Clave Groq</button>
-      <button id="btn-reiniciar" class="peligro">↺ Nueva partida</button>
+      <button id="btn-reiniciar" class="peligro">↺ Nueva partida</button><br>
+      <button id="btn-personajes" class="sec">👥 Personajes</button>
+      <button id="btn-decidir">🎲 Que decida Groq</button>
+      <button id="btn-movimiento" class="activo">🚶 Movimiento IA: ON</button>
+    </div>
+  </div>
+
+  <div id="panel-personajes">
+    <div class="tarjeta">
+      <h2>👥 Personajes de Villa Bruma</h2>
+      <div id="lista-personajes"></div>
+      <p style="font-size:8px; line-height:2; color:#9e9e9e;">Groq decide a dónde va cada uno según su personalidad. Cuando dos se encuentran, charlan entre ellos.</p>
+      <button id="btn-cerrar-personajes" class="sec">Cerrar</button>
     </div>
   </div>
 
@@ -506,6 +544,7 @@ function dibujar() {
     ctx.fillText('▼', npcCercano.x, npcCercano.y - 34);
     ctx.textAlign = 'left';
   }
+  dibujarBurbuja();
 }
 
 /* ---------- Bucle principal ---------- */
@@ -515,6 +554,7 @@ function bucle(ahora) {
   ultimo = ahora;
   const charlaAbierta = document.getElementById('panel-charla').style.display === 'block';
   if (!charlaAbierta) moverJugador(dt);
+  moverNPCs(dt);
   npcCercano = npcMasCercano();
   document.getElementById('btn-hablar').style.display = (npcCercano && !charlaAbierta) ? 'block' : 'none';
   dibujar();
@@ -614,7 +654,8 @@ let npcActual = null;
 function abrirCharla(npc) {
   npcActual = npc;
   document.getElementById('charla-nombre').textContent = '💬 ' + npc.nombre;
-  document.getElementById('charla-rol').textContent = npc.rol;
+  const rasgos = (typeof RASGOS !== 'undefined' && RASGOS[npc.id]) ? RASGOS[npc.id] : [];
+  document.getElementById('charla-rol').innerHTML = npc.rol + '<br>' + rasgos.map(r => '<span class="rasgo">' + r + '</span>').join('');
   document.getElementById('tienda').style.display = npc.id === 'lira' ? 'block' : 'none';
   document.getElementById('panel-charla').style.display = 'block';
   const lista = document.getElementById('charla-mensajes');
@@ -752,6 +793,263 @@ if (estado.clave) {
   document.getElementById('input-clave').value = estado.clave;
   document.getElementById('estado-clave').innerHTML = '<span class="ok">Tienes una clave guardada. Pulsa «Probar clave y jugar» para continuar.</span>';
 }
+</script>
+<script>
+'use strict';
+/* ============================================================
+   Personalidades visibles, movimiento con Groq y charlas entre NPCs
+   ============================================================ */
+const RASGOS = {
+  elda:   ['Sabia', 'Pausada', 'Refranes', 'Protectora'],
+  bram:   ['Ruidoso', 'Directo', 'Orgulloso', 'Manos de hierro'],
+  lira:   ['Astuta', 'Regateadora', 'Simpática', 'Ojo de negocio'],
+  tobias: ['Serio', 'Vigilante', 'Leal', 'Corto de palabras'],
+  pipo:   ['Curioso', 'Travieso', 'Sueña despierto', 'Habla rápido']
+};
+
+const LUGARES = [
+  { id:'plaza',     nombre:'la plaza',            x:480, y:340 },
+  { id:'estanque',  nombre:'el estanque',         x:655, y:235 },
+  { id:'roble',     nombre:'el gran roble',       x:175, y:225 },
+  { id:'fragua',    nombre:'la fragua',           x:265, y:470 },
+  { id:'tienda',    nombre:'la tienda',           x:705, y:560 },
+  { id:'casa-elda', nombre:'la casa de Elda',     x:505, y:205 },
+  { id:'bosque',    nombre:'el borde del bosque', x:880, y:470 }
+];
+
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+function extraerJSON(t) {
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('sin json');
+  return JSON.parse(t.slice(a, b + 1));
+}
+async function llamarGroqTexto(sistema, usuario, maxTokens) {
+  for (const modelo of [MODELO_1, MODELO_2]) {
+    const r = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + estado.clave },
+      body: JSON.stringify({ model: modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }], temperature: 0.8, max_tokens: maxTokens || 400 })
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const texto = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content || '').trim();
+      if (texto) return texto;
+    }
+    if (r.status === 401 || r.status === 403) throw new Error('clave');
+  }
+  throw new Error('groq');
+}
+
+/* ---------- Estado de movimiento ---------- */
+for (const n of PERSONAJES) {
+  n.tx = null; n.ty = null; n.actividad = 'en su sitio'; n.accionAlLlegar = 'descansar';
+  n.destinoNombre = ''; n.tiempoAtascado = 0; n.ultDist = null;
+}
+let movimientoIA = true;
+let directorOcupado = false;
+
+function lugarPorId(id) { return LUGARES.find(l => l.id === id); }
+function lugarCercano(npc) {
+  let mejor = LUGARES[0], md = 1e9;
+  for (const l of LUGARES) { const d = Math.hypot(npc.x - l.x, npc.y - l.y); if (d < md) { md = d; mejor = l; } }
+  return mejor.nombre;
+}
+function asignarDestino(npc, lugar, accion, motivo) {
+  npc.tx = lugar.x + (Math.random() * 30 - 15);
+  npc.ty = lugar.y + (Math.random() * 30 - 15);
+  npc.accionAlLlegar = accion || 'descansar';
+  npc.destinoNombre = lugar.nombre;
+  npc.actividad = 'va a ' + lugar.nombre + (motivo ? ' (' + motivo + ')' : '');
+  npc.tiempoAtascado = 0; npc.ultDist = null;
+  renderPersonajes();
+}
+function destinoAleatorio(npc, accion) {
+  asignarDestino(npc, LUGARES[Math.floor(Math.random() * LUGARES.length)], accion || 'pasear', '');
+}
+
+function moverNPCs(dt) {
+  for (const n of PERSONAJES) {
+    if (n.tx === null) continue;
+    const dx = n.tx - n.x, dy = n.ty - n.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 8) {
+      n.tx = null; n.ty = null;
+      n.actividad = n.accionAlLlegar + ' en ' + n.destinoNombre;
+      renderPersonajes();
+      continue;
+    }
+    if (n.ultDist !== null && dist > n.ultDist - 0.5) n.tiempoAtascado += dt; else n.tiempoAtascado = 0;
+    n.ultDist = dist;
+    if (n.tiempoAtascado > 2.5) {
+      n.tx = null; n.ty = null; n.actividad = 'descansando aquí';
+      renderPersonajes();
+      continue;
+    }
+    const v = 55 * dt, nx = n.x + dx / dist * v, ny = n.y + dy / dist * v;
+    if (!chocaRect(nx, ny, 12)) { n.x = nx; n.y = ny; }
+    else if (!chocaRect(nx, n.y, 12)) n.x = nx;
+    else if (!chocaRect(n.x, ny, 12)) n.y = ny;
+  }
+}
+
+/* ---------- El director: Groq decide a dónde va cada uno ---------- */
+async function decidirDirector() {
+  if (directorOcupado || !movimientoIA) return;
+  directorOcupado = true;
+  const btn = document.getElementById('btn-decidir');
+  btn.disabled = true; btn.textContent = '⏳ Groq decide...';
+  try {
+    if (estado.conIA && estado.clave) {
+      const resumen = PERSONAJES.map(n =>
+        '- ' + n.nombre + ' (' + n.rol + '; rasgos: ' + RASGOS[n.id].join(', ') + ') está en ' + lugarCercano(n) + ' y ahora está ' + n.actividad + '.'
+      ).join('\n');
+      const sistema = 'Eres el director de vida de Villa Bruma, un pueblo pequeño rodeado de bosque, en un videojuego. Tu trabajo es decidir qué hace cada personaje en los próximos minutos, de forma coherente con su personalidad. Responde SOLO con JSON válido, sin texto fuera del JSON.';
+      const usuario = 'Personajes:\n' + resumen + '\n\nLugares (id: nombre): ' + LUGARES.map(l => l.id + ': ' + l.nombre).join(', ') + '.\n\nDevuelve SOLO este JSON: {"decisiones":[{"id":"elda","destino":"plaza","accion":"descansar","motivo":"..."}, ...]} con una decisión por personaje. "destino" debe ser un id de la lista. "accion" en infinitivo corto: descansar, trabajar, pasear, vigilar, vender, jugar, charlar, pescar, entrenar. "motivo" es una frase muy corta en español. A veces junta a dos personajes en el mismo lugar para que charlen.';
+      const texto = await llamarGroqTexto(sistema, usuario, 500);
+      const obj = extraerJSON(texto);
+      for (const d of (obj.decisiones || [])) {
+        const npc = PERSONAJES.find(p => p.id === d.id);
+        const lugar = lugarPorId(d.destino);
+        if (npc && lugar) asignarDestino(npc, lugar, d.accion || 'descansar', d.motivo || '');
+      }
+    } else {
+      for (const npc of PERSONAJES) destinoAleatorio(npc);
+    }
+  } catch (e) {
+    for (const npc of PERSONAJES) destinoAleatorio(npc);
+  } finally {
+    directorOcupado = false;
+    btn.disabled = false; btn.textContent = '🎲 Que decida Groq';
+  }
+}
+setInterval(() => { if (!document.hidden) decidirDirector(); }, 30000);
+setTimeout(() => decidirDirector(), 8000);
+
+/* ---------- Charlas entre NPCs ---------- */
+let burbujaActual = null;
+let dialogoActivo = false;
+const enfriamientoCharla = {};
+
+function registrarCharla(quien, texto) {
+  const log = document.getElementById('charlas-log');
+  const ph = log.querySelector('span');
+  if (ph) ph.remove();
+  const div = document.createElement('div');
+  div.className = 'linea';
+  const b = document.createElement('b');
+  b.textContent = quien + ': ';
+  div.appendChild(b);
+  div.appendChild(document.createTextNode(texto));
+  log.appendChild(div);
+  const lineas = log.querySelectorAll('.linea');
+  while (lineas.length > 8) log.querySelector('.linea').remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+async function iniciarDialogo(a, b) {
+  if (dialogoActivo) return;
+  dialogoActivo = true;
+  let lineas = null;
+  try {
+    if (estado.conIA && estado.clave) {
+      const sistema = 'Escribes diálogos cortos entre dos personajes de Villa Bruma. Responde SOLO con JSON válido, sin texto fuera del JSON.';
+      const usuario = a.nombre + ' (' + a.rol + '; rasgos: ' + RASGOS[a.id].join(', ') + ') se encuentra con ' + b.nombre + ' (' + b.rol + '; rasgos: ' + RASGOS[b.id].join(', ') + ') en ' + lugarCercano(a) + '. Escribe un intercambio corto de 3 turnos entre ellos, en español, con su personalidad, sobre la vida del pueblo. Devuelve SOLO este JSON: {"intercambio":[{"quien":"' + a.id + '","texto":"..."},{"quien":"' + b.id + '","texto":"..."},{"quien":"' + a.id + '","texto":"..."}]}. Cada texto, una frase corta.';
+      const texto = await llamarGroqTexto(sistema, usuario, 400);
+      lineas = extraerJSON(texto).intercambio;
+    }
+  } catch (e) { lineas = null; }
+  if (!lineas || !lineas.length) {
+    lineas = [
+      { quien: a.id, texto: (a.respuestas && a.respuestas[0]) || '¡Qué buen día en Villa Bruma!' },
+      { quien: b.id, texto: (b.respuestas && b.respuestas[0]) || 'Sí, el pueblo está tranquilo hoy.' }
+    ];
+  }
+  for (const l of lineas.slice(0, 4)) {
+    const npc = PERSONAJES.find(p => p.id === l.quien) || a;
+    burbujaActual = { npc, texto: l.texto, hasta: performance.now() + 4200 };
+    registrarCharla(npc.nombre, l.texto);
+    await dormir(4400);
+  }
+  burbujaActual = null;
+  dialogoActivo = false;
+}
+
+function vigilarEncuentros() {
+  if (dialogoActivo) return;
+  for (let i = 0; i < PERSONAJES.length; i++) {
+    for (let j = i + 1; j < PERSONAJES.length; j++) {
+      const a = PERSONAJES[i], b = PERSONAJES[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) < 70) {
+        const clave = [a.id, b.id].sort().join('-');
+        const ahora = Date.now();
+        if (!enfriamientoCharla[clave] || ahora - enfriamientoCharla[clave] > 90000) {
+          enfriamientoCharla[clave] = ahora;
+          iniciarDialogo(a, b);
+          return;
+        }
+      }
+    }
+  }
+}
+setInterval(vigilarEncuentros, 1000);
+
+/* ---------- Burbuja de diálogo sobre el canvas ---------- */
+function dibujarBurbuja() {
+  if (!burbujaActual || performance.now() > burbujaActual.hasta) { burbujaActual = null; return; }
+  const n = burbujaActual.npc;
+  const palabras = String(burbujaActual.texto).split(' ');
+  const lineas = [];
+  let actual = '';
+  for (const p of palabras) {
+    if ((actual + ' ' + p).trim().length > 26) { lineas.push(actual.trim()); actual = p; }
+    else actual += ' ' + p;
+  }
+  if (actual.trim()) lineas.push(actual.trim());
+  ctx.font = '9px monospace';
+  let ancho = 0;
+  for (const l of lineas) ancho = Math.max(ancho, ctx.measureText(l).width);
+  const w = ancho + 18, h = lineas.length * 13 + 12;
+  const x = Math.max(4, Math.min(960 - w - 4, n.x - w / 2));
+  const y = Math.max(4, n.y - 52 - h);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.strokeStyle = n.color; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8); else ctx.rect(x, y, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#111';
+  ctx.textAlign = 'left';
+  lineas.forEach((l, i) => ctx.fillText(l, x + 9, y + 14 + i * 13));
+}
+
+/* ---------- Panel de personajes ---------- */
+function renderPersonajes() {
+  const el = document.getElementById('lista-personajes');
+  if (!el) return;
+  el.innerHTML = PERSONAJES.map(n =>
+    '<div class="npc-card"><span class="punto" style="background:' + n.color + '"></span>' +
+    '<span class="nombre">' + n.nombre + '</span> · ' + n.rol + '<br>' +
+    RASGOS[n.id].map(r => '<span class="rasgo">' + r + '</span>').join('') + '<br>' +
+    '📍 ' + lugarCercano(n) + ' · <span class="actividad">' + n.actividad + '</span></div>'
+  ).join('');
+}
+document.getElementById('btn-personajes').addEventListener('click', () => {
+  renderPersonajes();
+  document.getElementById('panel-personajes').style.display = 'flex';
+});
+document.getElementById('btn-cerrar-personajes').addEventListener('click', () => {
+  document.getElementById('panel-personajes').style.display = 'none';
+});
+document.getElementById('btn-decidir').addEventListener('click', () => decidirDirector());
+document.getElementById('btn-movimiento').addEventListener('click', (e) => {
+  movimientoIA = !movimientoIA;
+  const b = e.currentTarget;
+  b.textContent = movimientoIA ? '🚶 Movimiento IA: ON' : '🚶 Movimiento IA: OFF';
+  b.classList.toggle('activo', movimientoIA);
+  if (movimientoIA) decidirDirector();
+  else for (const n of PERSONAJES) { n.tx = null; n.ty = null; n.actividad = 'en su sitio'; }
+  renderPersonajes();
+});
+renderPersonajes();
 </script>
 </body>
 </html>
