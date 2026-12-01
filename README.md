@@ -1,41 +1,45 @@
-# 🌲 Villa Bruma — RPG con Groq
+# 🌲 Villa Bruma — El pueblo vive solo
 
-Un RPG sencillo para navegador: explora un pueblo, habla con sus personajes y
-completa la misión de las 3 gemas de luz. Cada personaje tiene su propia
-personalidad, impulsada por la API de **Groq** (modelo `openai/gpt-oss-120b`,
-con respaldo en `openai/gpt-oss-20b`).
+Un pueblo que vive solo en tu navegador: ya no controlas a ningún
+personaje. Los 5 habitantes tienen su propia personalidad, impulsada por la
+API de **Groq** (modelo `openai/gpt-oss-120b`, con respaldo en
+`openai/gpt-oss-20b`), se mueven por el pueblo según lo que decide Groq y
+charlan entre ellos. Tú solo observas: mueves la cámara, haces zoom y tocas
+un personaje para ver su ficha. Como Los Sims o el Juego de la Vida de
+Conway: la interacción es solo entre los propios personajes.
 
 Todo el juego vive en un solo archivo: **`index.html`**. No hay servidor: la
 clave de Groq se guarda **solo en el navegador** (localStorage) y las llamadas
 a la API se hacen directamente desde el navegador.
 
-## ▶️ Jugar
+## ▶️ Observar
 
 1. Abre `index.html` (o la página publicada en GitHub Pages).
 2. Pega tu clave de Groq (gratis en https://console.groq.com/keys) y pulsa
-   **«Probar clave y jugar»**. También puedes jugar **sin IA**, con respuestas
-   fijas por personaje.
-3. Muévete con **WASD o flechas** (en móvil, con el pad en pantalla).
-4. Acércate a un personaje y pulsa **E** (o el botón «Hablar») para charlar.
-5. Encuentra las **3 gemas de luz** (cerca del estanque, detrás del gran
-   roble y en el borde del bosque) y vuelve con **Elda** para ganar.
-
-El progreso (posición, gemas, monedas, pociones y charlas) se guarda solo en
-tu navegador.
+   **«Probar clave y observar»**. También puedes observar **sin IA**, con
+   respuestas fijas por personaje.
+3. Los personajes se mueven solos por el pueblo: Groq decide a dónde va cada
+   uno cada 30 segundos, y cuando dos se encuentran, Groq les escribe una
+   charla que se ve en burbujas y queda en «Charlas del pueblo».
+4. Toca un personaje para ver su ficha: sus rasgos, dónde está, qué está
+   haciendo, qué suele decir y sus últimas charlas.
+5. Controles: **WASD o flechas** o arrastrar para mover la cámara, **rueda
+   del ratón** o botones 🔍 para el zoom, **⏸ pausa** y **▶ 1× / ⏩ 3×** para
+   la velocidad.
 
 ## 🧑‍🤝‍🧑 Personajes
 
 Cada personaje tiene su personalidad visible: en el botón **«👥 Personajes»**
 ves sus rasgos (por ejemplo, Elda: sabia, pausada, refranes) y lo que está
-haciendo en ese momento. Esos mismos rasgos aparecen arriba del chat cuando
-hablas con ellos.
+haciendo en ese momento. Esos mismos rasgos aparecen en su ficha cuando lo
+tocas.
 
-| Personaje | Rol | Rasgos | Pista que da |
+| Personaje | Rol | Rasgos | Qué sabe del pueblo |
 |---|---|---|---|
-| Elda | Anciana sabia | Sabia, pausada, refranes, protectora | Da la misión y marca las 3 zonas de las gemas |
+| Elda | Anciana sabia | Sabia, pausada, refranes, protectora | Las 3 gemas de luz están perdidas: estanque, roble y bosque |
 | Bram | Herrero | Ruidoso, directo, orgulloso | Vio un brillo cerca del estanque |
-| Lira | Mercader | Astuta, regateadora, simpática | Vende pociones (5 monedas) y señala a Pipo |
-| Tobías | Guardia | Serio, vigilante, leal | Advierte del borde del bosque |
+| Lira | Mercader | Astuta, regateadora, simpática | Vende pociones; Pipo esconde cosas brillantes tras el roble |
+| Tobías | Guardia | Serio, vigilante, leal | El borde del bosque es peligroso de noche |
 | Pipo | Niño | Curioso, travieso, sueña despierto | Esconde su «tesoro» detrás del gran roble |
 
 ## 🚶 El pueblo vive solo: movimiento y charlas con Groq
@@ -68,9 +72,9 @@ En `index.html`, agrega un objeto al arreglo `PERSONAJES`:
 }
 ```
 
-La `descripcion` y la `pista` forman el prompt del sistema que recibe Groq,
-así que ahí vive su personalidad. Las `respuestas` solo se usan en el modo
-sin IA o si Groq falla.
+La `descripcion` y los rasgos forman la personalidad que Groq usa para los
+diálogos entre personajes. Las `respuestas` solo se usan en el modo sin IA o
+si Groq falla.
 
 ## 🏘️ Modo Civilización (`civilizacion.html`)
 
@@ -107,4 +111,6 @@ dentro del mismo repositorio:
   clave disponible); el código usa la API OpenAI-compatible de Groq y
   reintenta una vez con `gpt-oss-20b` si `gpt-oss-120b` falla.
 - Sin clave, el juego funciona con respuestas fijas por personaje.
-- No hay combate: es un RPG de exploración, charla y recolección.
+- No hay personaje jugador, ni misión, ni combate: es un simulador de
+  observación, como Los Sims o el Juego de la Vida de Conway. Si quieres
+  intervenir en el pueblo, usa el **Modo Civilización** (`civilizacion.html`).

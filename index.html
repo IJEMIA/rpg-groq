@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Villa Bruma — RPG con Groq</title>
+<title>Villa Bruma — El pueblo vive solo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -45,10 +45,6 @@
   button:active{transform:translateY(2px); box-shadow:0 1px 0 #000;}
   button.sec{background:var(--azul); color:#fff;}
   button.peligro{background:var(--peligro); color:#fff;}
-  #btn-hablar{
-    display:none; position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
-    z-index:5; font-size:12px; padding:12px 18px; background:#ff9800; color:#fff;
-  }
   /* ---- Pantalla de clave ---- */
   #pantalla-clave{
     position:fixed; inset:0; background:rgba(10,20,12,.97); z-index:50;
@@ -87,30 +83,6 @@
   .msg.yo{text-align:right; color:#bbdefb; margin-left:auto;}
   .msg.yo b{color:var(--azul);}
   .msg.sistema{color:#9e9e9e; font-size:8px; text-align:center;}
-  #charla-entrada{display:flex; gap:8px;}
-  #charla-entrada input{
-    flex:1; font-family:inherit; font-size:11px; padding:10px;
-    border:2px solid var(--borde); border-radius:6px; background:#10200f; color:#fff;
-  }
-  #tienda{margin:6px 0; display:none;}
-  /* ---- Victoria ---- */
-  #pantalla-victoria{
-    display:none; position:fixed; inset:0; background:rgba(10,20,12,.95); z-index:60;
-    align-items:center; justify-content:center; padding:16px;
-  }
-  #pantalla-victoria .tarjeta{
-    background:var(--panel); border:3px solid var(--acento); border-radius:12px;
-    max-width:480px; width:100%; padding:24px; text-align:center;
-  }
-  #pantalla-victoria h2{font-size:16px; color:var(--acento); margin-bottom:14px; line-height:1.6;}
-  #pantalla-victoria p{font-size:10px; line-height:2; margin-bottom:10px;}
-  /* ---- Pad táctil ---- */
-  #pad{
-    display:none; position:fixed; right:14px; bottom:14px; z-index:30;
-    grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); gap:4px;
-  }
-  #pad button{margin:0; padding:0; font-size:16px; background:rgba(255,255,255,.15); color:#fff; border-color:#fff;}
-  @media (pointer:coarse){ #pad{display:grid;} }
   /* ---- Panel de personajes y charlas ---- */
   .rasgo{
     display:inline-block; font-size:8px; background:#33502f; color:#c8e6c9;
@@ -144,20 +116,23 @@
 </head>
 <body>
   <h1>🌲 VILLA BRUMA 🌲</h1>
-  <div class="sub">Un RPG sencillo · Habla con los personajes, tienen su propia personalidad gracias a Groq</div>
+  <div class="sub">Modo observador · Nadie juega: los personajes viven solos, se mueven y charlan entre ellos gracias a Groq</div>
 
   <div id="contenedor">
     <canvas id="mapa" width="960" height="640"></canvas>
-    <button id="btn-hablar">💬 Hablar (E)</button>
   </div>
 
   <div id="hud">
-    <div class="caja" id="mision">📜 <b>Misión:</b> Las 3 gemas de luz se perdieron en Villa Bruma. Encuéntralas y vuelve con Elda.</div>
-    <div class="caja" id="inventario">🎒 <b>Inventario:</b> Gemas 0/3 · Monedas 0 · Pociones 0</div>
+    <div class="caja" id="modo">👁️ <b>Modo observador:</b> Tú no juegas: los 5 personajes viven solos, se mueven con Groq y charlan entre ellos. Toca uno para ver su ficha.</div>
+    <div class="caja" id="estadisticas">👥 <b>Habitantes:</b> 5 · 💬 <b>Charlas:</b> <span id="num-charlas">0</span></div>
     <div class="caja" id="charlas-log">💬 <b>Charlas del pueblo:</b><br><span style="color:#9e9e9e;">Los personajes aún no han charlado entre ellos...</span></div>
     <div class="caja">
+      <button id="btn-pausa" class="sec">⏸ Pausa</button>
+      <button id="btn-vel" class="sec">▶ 1×</button>
+      <button id="btn-zoom-menos" class="sec">🔍−</button>
+      <button id="btn-zoom-mas" class="sec">🔍+</button><br>
       <button id="btn-clave" class="sec">🔑 Clave Groq</button>
-      <button id="btn-reiniciar" class="peligro">↺ Nueva partida</button><br>
+      <button id="btn-reiniciar" class="peligro">↺ Reiniciar</button><br>
       <button id="btn-personajes" class="sec">👥 Personajes</button>
       <button id="btn-decidir">🎲 Que decida Groq</button>
       <button id="btn-movimiento" class="activo">🚶 Movimiento IA: ON</button>
@@ -174,22 +149,11 @@
     </div>
   </div>
 
-  <div id="pad">
-    <span></span><button data-dir="arriba">▲</button><span></span>
-    <button data-dir="izquierda">◀</button><span></span><button data-dir="derecha">▶</button>
-    <span></span><button data-dir="abajo">▼</button><span></span>
-  </div>
-
   <div id="panel-charla">
     <div id="charla-nombre"></div>
     <div id="charla-rol"></div>
-    <div id="tienda"><button id="btn-comprar">🧪 Comprar poción (5 monedas)</button></div>
     <div id="charla-mensajes"></div>
-    <div id="charla-entrada">
-      <input id="charla-texto" type="text" placeholder="Escribe algo..." autocomplete="off" maxlength="200">
-      <button id="charla-enviar">Enviar</button>
-      <button id="charla-cerrar" class="sec">Cerrar</button>
-    </div>
+    <div style="text-align:right;"><button id="charla-cerrar" class="sec">Cerrar</button></div>
   </div>
 
   <div id="pantalla-clave">
@@ -199,20 +163,10 @@
       Tu clave se guarda <b>solo en tu navegador</b> (localStorage), nunca se envía a ningún servidor nuestro.<br>
       Consigue una gratis en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
       <input id="input-clave" type="password" placeholder="gsk_..." autocomplete="off">
-      <button id="btn-probar">Probar clave y jugar</button>
-      <button id="btn-sin-ia" class="sec">Jugar sin IA (respuestas fijas)</button>
+      <button id="btn-probar">Probar clave y observar</button>
+      <button id="btn-sin-ia" class="sec">Observar sin IA (respuestas fijas)</button>
       <div id="estado-clave"></div>
-      <p style="margin-top:14px; font-size:8px;">Controles: WASD o flechas para moverte · E para hablar · ESC para cerrar la charla</p>
-    </div>
-  </div>
-
-  <div id="pantalla-victoria">
-    <div class="tarjeta">
-      <h2>🏆 ¡VILLA BRUMA ESTÁ A SALVO!</h2>
-      <p>Reuniste las 3 gemas de luz y se las entregaste a Elda. El bosque vuelve a brillar y el pueblo celebra tu nombre.</p>
-      <p>Gracias por jugar. Puedes seguir charlando con los personajes o empezar de nuevo.</p>
-      <button id="btn-seguir">Seguir explorando</button>
-      <button id="btn-otra" class="sec">↺ Jugar de nuevo</button>
+      <p style="margin-top:14px; font-size:8px;">Controles: WASD o flechas para mover la cámara · rueda del ratón para zoom · clic en un personaje para ver su ficha · ESC para cerrar</p>
     </div>
   </div>
 <script>
@@ -226,7 +180,6 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODELO_1 = 'openai/gpt-oss-120b';
 const MODELO_2 = 'openai/gpt-oss-20b';
 const CLAVE_GUARDADA = 'villa-bruma-groq-key';
-const PARTIDA_GUARDADA = 'villa-bruma-save-v1';
 
 /* ---------- Personajes: personalidad = prompt del sistema ---------- */
 const PERSONAJES = [
@@ -234,7 +187,7 @@ const PERSONAJES = [
     id:'elda', nombre:'Elda', rol:'Anciana sabia de Villa Bruma',
     color:'#b39ddb', x:500, y:215,
     descripcion:'Eres una anciana sabia y cariñosa, de voz pausada. Hablas con refranes y calma, como una abuela. Conoces todos los secretos del pueblo y del bosque.',
-    pista:'Tu misión es pedirle al jugador que encuentre las 3 gemas de luz perdidas: una brilla cerca del estanque, otra está detrás del gran roble y la tercera se perdió en el borde del bosque. Si el jugador ya tiene las 3 gemas, felicítalo con emoción y dile que Villa Bruma está a salvo.',
+    pista:'Sabes que las 3 gemas de luz están perdidas: una brilla cerca del estanque, otra está detrás del gran roble y la tercera se perdió en el borde del bosque. El pueblo está triste sin ellas.',
     saludo:'Oh, viajero... las gemas de luz se han perdido y el bosque está triste. ¿Me ayudarás a encontrarlas? Son tres.',
     respuestas:[
       'Las gemas son tres, pequeño. Una cerca del estanque, otra tras el gran roble y la tercera en el borde del bosque.',
@@ -246,7 +199,7 @@ const PERSONAJES = [
     id:'bram', nombre:'Bram', rol:'Herrero del pueblo',
     color:'#ff8a65', x:255, y:435,
     descripcion:'Eres un herrero grandote, ruidoso y de buen humor. Hablas fuerte, te ríes mucho (¡JA JA!) y adoras tu martillo y tu fragua. Eres directo y no te andas con rodeos.',
-    pista:'Viste un brillo raro cerca del estanque el otro día, como una gema. Si te preguntan por gemas, cuéntalo. No sabes nada del roble ni del bosque.',
+    pista:'Viste un brillo raro cerca del estanque el otro día, como una gema. No sabes nada del roble ni del bosque.',
     saludo:'¡Eh, tú! ¿Vienes a encargar una espada o solo a mirar mi fragua? ¡JA JA!',
     respuestas:[
       '¡JA JA! Yo solo sé de hierro y fuego. Pero el otro día vi un brillo cerca del estanque... igual era una de tus gemas.',
@@ -258,7 +211,7 @@ const PERSONAJES = [
     id:'lira', nombre:'Lira', rol:'Mercader ambulante',
     color:'#4db6ac', x:700, y:525,
     descripcion:'Eres una mercader alegre y charlatana, siempre sonriendo. Te encanta vender y regatear, y llamas "cielo" o "tesoro" a todo el mundo. Hablas rápido y con mucho entusiasmo.',
-    pista:'Vendes pociones a 5 monedas. Si el jugador quiere comprar, dile que pulse el botón de comprar. Sabes que el niño Pipo esconde cosas brillantes detrás del gran roble, pero no digas que es una gema con seguridad.',
+    pista:'Vendes pociones a 5 monedas. Sabes que el niño Pipo esconde cosas brillantes detrás del gran roble, pero no sabes si es una gema.',
     saludo:'¡Hola, cielo! ¿Buscas una poción? ¡Las mejores de Villa Bruma, te lo juro por mis bigotes... digo, por mi tienda!',
     respuestas:[
       '¡Pociones frescas, tesoro! Cinco moneditas y te llevas una. ¡Te salvará la vida, ya verás!',
@@ -270,7 +223,7 @@ const PERSONAJES = [
     id:'tobias', nombre:'Tobías', rol:'Guardia del pueblo',
     color:'#7986cb', x:850, y:350,
     descripcion:'Eres un guardia serio, formal y cumplidor. Hablas con educación y frases cortas, como un soldado. Tu deber es proteger Villa Bruma y nunca bromeas en servicio.',
-    pista:'El borde del bosque es peligroso de noche, pero de día se puede pasar con cuidado. Ahí se perdió la tercera gema, según los rumores. Advierte al jugador que tenga cuidado.',
+    pista:'El borde del bosque es peligroso de noche, pero de día se puede pasar con cuidado. Ahí se perdió la tercera gema, según los rumores.',
     saludo:'Alto. Soy Tobías, guardia de Villa Bruma. ¿Qué asunto te trae por aquí?',
     respuestas:[
       'El borde del bosque es peligroso de noche. De día se puede cruzar con cuidado... dicen que ahí se perdió algo brillante.',
@@ -282,7 +235,7 @@ const PERSONAJES = [
     id:'pipo', nombre:'Pipo', rol:'Niño del pueblo',
     color:'#fff176', x:185, y:185,
     descripcion:'Eres un niño de 9 años, travieso, curioso y muy hablador. Hablas con frases cortas, te emocionas con todo y usas muchas exclamaciones. Te encantan los tesoros y los secretos.',
-    pista:'Escondiste una piedra brillante detrás del gran roble y la llamas "mi tesoro". Si te preguntan por cosas brillantes o gemas, presume de tu tesoro detrás del gran roble, pero no digas que es una gema de luz, tú solo crees que es bonita.',
+    pista:'Escondiste una piedra brillante detrás del gran roble y la llamas "mi tesoro". Presumes de ella cuando puedes, pero tú solo crees que es bonita, no sabes que es una gema de luz.',
     saludo:'¡Hola! ¡Hola! ¿Quieres jugar? ¡Yo sé un secreto! ¡Pero es secreto, eh!',
     respuestas:[
       '¡Yo tengo un tesoro! ¡Está detrás del gran roble! ¡Es brillante y mío!... bueno, igual te lo enseño.',
@@ -300,15 +253,10 @@ const ctx = canvas.getContext('2d');
 const ANCHO = 960, ALTO = 640;
 
 const estado = {
-  jugador: { x:480, y:480, dir:'abajo', moviendo:false, radio:12, vel:175 },
-  gemas: [false, false, false],
-  monedasRecogidas: [],
-  oro: 0,
-  pociones: 0,
-  victoria: false,
-  chats: {},           // id NPC -> [{rol:'yo'|'npc', texto}]
   conIA: false,
-  clave: localStorage.getItem(CLAVE_GUARDADA) || ''
+  clave: localStorage.getItem(CLAVE_GUARDADA) || '',
+  pausa: false,
+  velocidad: 1
 };
 
 /* ---------- Mapa: bloqueos y decoración ---------- */
@@ -324,15 +272,6 @@ const ARBOLES = [
   {x:860, y:300, r:18}, {x:915, y:460, r:18}, {x:925, y:560, r:18},
   {x:60,  y:300, r:18}, {x:300, y:90,  r:18}
 ];
-const GEMAS = [
-  {x:672, y:205, nombre:'Gema del estanque'},
-  {x:88,  y:178, nombre:'Gema del roble'},
-  {x:890, y:500, nombre:'Gema del bosque'}
-];
-const MONEDAS = [
-  {x:300, y:300}, {x:600, y:300}, {x:480, y:550}, {x:150, y:550},
-  {x:850, y:250}, {x:400, y:350}, {x:650, y:550}, {x:250, y:120}
-];
 const FLORES = [
   {x:330, y:260, c:'#ff8a80'}, {x:360, y:270, c:'#fff176'}, {x:520, y:360, c:'#f48fb1'},
   {x:640, y:250, c:'#ce93d8'}, {x:240, y:420, c:'#ff8a80'}, {x:760, y:330, c:'#fff176'},
@@ -344,30 +283,73 @@ const CASAS = [
   {x:690, y:390, w:150, h:110, techo:'#5d4037', pared:'#a5d6a7', nombre:'Tienda'}
 ];
 
-/* ---------- Entrada de teclado y táctil ---------- */
+/* ---------- Cámara: el observador mueve la vista, no un personaje ---------- */
 const teclas = {};
-let npcCercano = null;
+const camara = { x: 480, y: 320, zoom: 1 };
+function centrarCamara() {
+  const vw = canvas.width / 2 / camara.zoom, vh = canvas.height / 2 / camara.zoom;
+  camara.x = vw >= ANCHO / 2 ? ANCHO / 2 : Math.max(vw, Math.min(ANCHO - vw, camara.x));
+  camara.y = vh >= ALTO / 2 ? ALTO / 2 : Math.max(vh, Math.min(ALTO - vh, camara.y));
+}
+function moverCamara(dt) {
+  const v = 320 * dt / camara.zoom;
+  if (teclas['w'] || teclas['arrowup']) camara.y -= v;
+  if (teclas['s'] || teclas['arrowdown']) camara.y += v;
+  if (teclas['a'] || teclas['arrowleft']) camara.x -= v;
+  if (teclas['d'] || teclas['arrowright']) camara.x += v;
+  centrarCamara();
+}
+function cambiarZoom(factor) {
+  camara.zoom = Math.max(1, Math.min(2.5, camara.zoom * factor));
+  centrarCamara();
+}
 window.addEventListener('keydown', e => {
-  // Si se está escribiendo en un input, las teclas son texto, no juego
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
-    if (e.key === 'Escape') cerrarCharla();
-    return;
-  }
+  // Si se está escribiendo en un input, las teclas son texto, no cámara
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   teclas[e.key.toLowerCase()] = true;
-  if (e.key === 'e' || e.key === 'E') { if (npcCercano) abrirCharla(npcCercano); }
-  if (e.key === 'Escape') { cerrarCharla(); }
+  if (e.key === 'Escape') cerrarFicha();
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
 });
 window.addEventListener('keyup', e => { teclas[e.key.toLowerCase()] = false; });
 
-document.querySelectorAll('#pad button').forEach(b => {
-  const dir = b.dataset.dir;
-  const on  = ev => { ev.preventDefault(); teclas['pad_'+dir] = true; };
-  const off = ev => { ev.preventDefault(); teclas['pad_'+dir] = false; };
-  b.addEventListener('pointerdown', on);
-  b.addEventListener('pointerup', off);
-  b.addEventListener('pointerleave', off);
+/* Clic en un personaje = ver su ficha. Arrastrar = mover la cámara. Rueda = zoom. */
+let arrastre = null;
+canvas.addEventListener('pointerdown', ev => {
+  arrastre = { x: ev.clientX, y: ev.clientY, cx: camara.x, cy: camara.y, movido: false };
 });
+canvas.addEventListener('pointermove', ev => {
+  if (!arrastre) return;
+  const r = canvas.getBoundingClientRect();
+  const dx = (ev.clientX - arrastre.x) * (canvas.width / r.width);
+  const dy = (ev.clientY - arrastre.y) * (canvas.height / r.height);
+  if (Math.abs(ev.clientX - arrastre.x) + Math.abs(ev.clientY - arrastre.y) > 6) arrastre.movido = true;
+  if (arrastre.movido) {
+    camara.x = arrastre.cx - dx / camara.zoom;
+    camara.y = arrastre.cy - dy / camara.zoom;
+    centrarCamara();
+  }
+});
+canvas.addEventListener('pointerup', ev => {
+  if (arrastre && !arrastre.movido) clickEnCanvas(ev);
+  arrastre = null;
+});
+canvas.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  cambiarZoom(ev.deltaY < 0 ? 1.15 : 1 / 1.15);
+}, { passive: false });
+function clickEnCanvas(ev) {
+  const r = canvas.getBoundingClientRect();
+  const sx = (ev.clientX - r.left) * (canvas.width / r.width);
+  const sy = (ev.clientY - r.top) * (canvas.height / r.height);
+  const wx = (sx - canvas.width / 2) / camara.zoom + camara.x;
+  const wy = (sy - canvas.height / 2) / camara.zoom + camara.y;
+  let mejor = null, md = 1e9;
+  for (const npc of PERSONAJES) {
+    const d = Math.hypot(npc.x - wx, npc.y - wy);
+    if (d < md) { md = d; mejor = npc; }
+  }
+  if (mejor && md < 40) mostrarFicha(mejor);
+}
 
 /* ---------- Colisiones ---------- */
 function chocaRect(x, y, r) {
@@ -381,51 +363,6 @@ function chocaRect(x, y, r) {
   }
   return false;
 }
-function moverJugador(dt) {
-  const j = estado.jugador;
-  let dx = 0, dy = 0;
-  if (teclas['w'] || teclas['arrowup']    || teclas['pad_arriba'])    dy -= 1;
-  if (teclas['s'] || teclas['arrowdown']  || teclas['pad_abajo'])     dy += 1;
-  if (teclas['a'] || teclas['arrowleft']  || teclas['pad_izquierda']) dx -= 1;
-  if (teclas['d'] || teclas['arrowright'] || teclas['pad_derecha'])   dx += 1;
-  if (!dx && !dy) { j.moviendo = false; return; }
-  const n = Math.hypot(dx, dy); dx /= n; dy /= n;
-  j.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'derecha' : 'izquierda') : (dy > 0 ? 'abajo' : 'arriba');
-  j.moviendo = true;
-  const nx = j.x + dx * j.vel * dt, ny = j.y + dy * j.vel * dt;
-  if (!chocaRect(nx, j.y, j.radio)) j.x = nx;
-  if (!chocaRect(j.x, ny, j.radio)) j.y = ny;
-  recoger();
-}
-function recoger() {
-  const j = estado.jugador;
-  GEMAS.forEach((g, i) => {
-    if (!estado.gemas[i] && Math.hypot(j.x - g.x, j.y - g.y) < 26) {
-      estado.gemas[i] = true;
-      sonar(880); sonar(1320, 0.12);
-      mostrarAviso('✨ ¡Encontraste la ' + g.nombre + '! (' + estado.gemas.filter(Boolean).length + '/3)');
-      actualizarHUD(); guardar();
-    }
-  });
-  MONEDAS.forEach((m, i) => {
-    if (!estado.monedasRecogidas.includes(i) && Math.hypot(j.x - m.x, j.y - m.y) < 24) {
-      estado.monedasRecogidas.push(i);
-      estado.oro++;
-      sonar(1200, 0.06);
-      actualizarHUD(); guardar();
-    }
-  });
-}
-function npcMasCercano() {
-  const j = estado.jugador;
-  let mejor = null, mejorD = 60;
-  for (const npc of PERSONAJES) {
-    const d = Math.hypot(j.x - npc.x, j.y - npc.y);
-    if (d < mejorD) { mejorD = d; mejor = npc; }
-  }
-  return mejor;
-}
-
 /* ---------- Dibujo ---------- */
 function dibujarFondo() {
   for (let fy = 0; fy < 20; fy++) for (let fx = 0; fx < 30; fx++) {
@@ -498,54 +435,26 @@ function dibujarPersonaje(x, y, color, tipo, camina) {
   } else if (tipo === 'pipo') {   // gorra
     ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(x, y - 12, 9, Math.PI, 0); ctx.fill();
     ctx.fillRect(x + 2, y - 14, 12, 3);
-  } else {                        // jugador: espada en la espalda
+  } else {                        // otros: espada en la espalda
     ctx.fillStyle = '#1e88e5'; ctx.fillRect(x - 10, y + 2, 20, 5);
     ctx.strokeStyle = '#eceff1'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(x - 8, y - 2); ctx.lineTo(x + 8, y - 18); ctx.stroke();
   }
 }
 function dibujar() {
+  // vista de la cámara del observador
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(camara.zoom, camara.zoom);
+  ctx.translate(-camara.x, -camara.y);
   dibujarFondo();
   for (const c of CASAS) dibujarCasa(c);
   for (const t of ARBOLES) dibujarArbol(t);
-  // gemas (con brillo)
-  const pulso = 0.6 + Math.sin(performance.now()/300) * 0.4;
-  GEMAS.forEach((g, i) => {
-    if (estado.gemas[i]) return;
-    ctx.save();
-    ctx.globalAlpha = pulso;
-    ctx.fillStyle = '#00e5ff';
-    ctx.translate(g.x, g.y); ctx.rotate(Math.PI/4);
-    ctx.fillRect(-9, -9, 18, 18);
-    ctx.fillStyle = '#e0f7fa'; ctx.fillRect(-4, -4, 8, 8);
-    ctx.restore();
-  });
-  // monedas
-  for (let i = 0; i < MONEDAS.length; i++) {
-    if (estado.monedasRecogidas.includes(i)) continue;
-    const m = MONEDAS[i];
-    ctx.fillStyle = '#ffd54f';
-    ctx.beginPath(); ctx.arc(m.x, m.y, 7, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#ff8f00';
-    ctx.beginPath(); ctx.arc(m.x, m.y, 3, 0, Math.PI*2); ctx.fill();
-  }
-  // personajes y jugador ordenados por Y
-  const todos = PERSONAJES.map(n => ({x:n.x, y:n.y, npc:n}));
-  todos.push({x:estado.jugador.x, y:estado.jugador.y, jug:true});
-  todos.sort((a, b) => a.y - b.y);
-  for (const t of todos) {
-    if (t.jug) dibujarPersonaje(t.x, t.y, '#1565c0', 'jugador', estado.jugador.moviendo);
-    else dibujarPersonaje(t.x, t.y, t.npc.color, t.npc.id, false);
-  }
-  // indicador sobre el NPC cercano
-  if (npcCercano) {
-    ctx.fillStyle = '#ffd54f';
-    ctx.font = 'bold 16px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('▼', npcCercano.x, npcCercano.y - 34);
-    ctx.textAlign = 'left';
-  }
+  // personajes ordenados por Y
+  const todos = [...PERSONAJES].sort((a, b) => a.y - b.y);
+  for (const n of todos) dibujarPersonaje(n.x, n.y, n.color, n.id, false);
   dibujarBurbuja();
+  ctx.restore();
 }
 
 /* ---------- Bucle principal ---------- */
@@ -553,11 +462,8 @@ let ultimo = performance.now();
 function bucle(ahora) {
   const dt = Math.min((ahora - ultimo) / 1000, 0.05);
   ultimo = ahora;
-  const charlaAbierta = document.getElementById('panel-charla').style.display === 'block';
-  if (!charlaAbierta) moverJugador(dt);
-  moverNPCs(dt);
-  npcCercano = npcMasCercano();
-  document.getElementById('btn-hablar').style.display = (npcCercano && !charlaAbierta) ? 'block' : 'none';
+  moverCamara(dt);
+  if (!estado.pausa) moverNPCs(dt * estado.velocidad);
   dibujar();
   requestAnimationFrame(bucle);
 }
@@ -578,165 +484,54 @@ function sonar(freq, dur) {
   } catch (e) { /* sin audio, no pasa nada */ }
 }
 
-/* ---------- HUD y avisos ---------- */
-function actualizarHUD() {
-  const n = estado.gemas.filter(Boolean).length;
-  document.getElementById('mision').innerHTML =
-    '📜 <b>Misión:</b> ' + (n < 3
-      ? 'Encuentra las 3 gemas de luz (' + n + '/3) y vuelve con Elda.'
-      : '¡Tienes las 3 gemas! Habla con Elda para completar la misión.');
-  document.getElementById('inventario').innerHTML =
-    '🎒 <b>Inventario:</b> Gemas ' + n + '/3 · Monedas ' + estado.oro + ' · Pociones ' + estado.pociones;
-}
-let avisoTimer = null;
-function mostrarAviso(texto) {
-  const m = document.getElementById('mision');
-  m.textContent = '✨ ' + texto;
-  clearTimeout(avisoTimer);
-  avisoTimer = setTimeout(actualizarHUD, 3500);
-}
-
-/* ---------- Guardado ---------- */
-function guardar() {
-  try {
-    localStorage.setItem(PARTIDA_GUARDADA, JSON.stringify({
-      jugador: { x: estado.jugador.x, y: estado.jugador.y },
-      gemas: estado.gemas, monedasRecogidas: estado.monedasRecogidas,
-      oro: estado.oro, pociones: estado.pociones,
-      victoria: estado.victoria, chats: estado.chats
-    }));
-  } catch (e) {}
-}
-function cargar() {
-  try {
-    const s = JSON.parse(localStorage.getItem(PARTIDA_GUARDADA) || 'null');
-    if (!s) return;
-    estado.jugador.x = s.jugador.x; estado.jugador.y = s.jugador.y;
-    estado.gemas = s.gemas; estado.monedasRecogidas = s.monedasRecogidas || [];
-    estado.oro = s.oro || 0; estado.pociones = s.pociones || 0;
-    estado.victoria = !!s.victoria; estado.chats = s.chats || {};
-  } catch (e) {}
-}
-
-/* ---------- Groq ---------- */
-function contextoMision(npc) {
-  const n = estado.gemas.filter(Boolean).length;
-  let c = 'El jugador tiene ' + n + ' de 3 gemas de luz y ' + estado.oro + ' monedas.';
-  if (n === 3 && npc.id === 'elda') c += ' YA TIENE LAS 3 GEMAS: felicítalo con emoción, dile que Villa Bruma está a salvo y que la misión está completa.';
-  else if (n === 3) c += ' Ya tiene las 3 gemas; dile que vuelva con Elda para completar la misión.';
-  return c;
-}
-async function llamarGroq(npc, historial) {
-  const sistema = 'Eres ' + npc.nombre + ', ' + npc.rol + ' de Villa Bruma, un pueblo pequeño rodeado de bosque. '
-    + npc.descripcion + ' ' + npc.pista + ' Contexto actual: ' + contextoMision(npc)
-    + ' Responde siempre en español, en personaje, con 1 a 3 frases cortas. Nunca digas que eres una inteligencia artificial, un modelo o un programa, ni menciones a Groq.';
-  const mensajes = [{ role: 'system', content: sistema }];
-  for (const m of historial.slice(-10)) {
-    mensajes.push({ role: m.rol === 'yo' ? 'user' : 'assistant', content: m.texto });
-  }
-  for (const modelo of [MODELO_1, MODELO_2]) {
-    const r = await fetch(GROQ_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + estado.clave },
-      body: JSON.stringify({ model: modelo, messages: mensajes, temperature: 0.8, max_tokens: 220 })
-    });
-    if (r.ok) {
-      const d = await r.json();
-      const texto = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content || '').trim();
-      if (texto) return texto;
-    }
-    if (r.status === 401 || r.status === 403) throw new Error('clave');
-  }
-  throw new Error('groq');
-}
-
-/* ---------- Charla ---------- */
-let npcActual = null;
-function abrirCharla(npc) {
-  npcActual = npc;
-  document.getElementById('charla-nombre').textContent = '💬 ' + npc.nombre;
+/* ---------- Ficha del personaje (solo lectura: el observador no habla) ---------- */
+function mostrarFicha(npc) {
+  document.getElementById('charla-nombre').textContent = '👁️ ' + npc.nombre;
   const rasgos = (typeof RASGOS !== 'undefined' && RASGOS[npc.id]) ? RASGOS[npc.id] : [];
   document.getElementById('charla-rol').innerHTML = npc.rol + '<br>' + rasgos.map(r => '<span class="rasgo">' + r + '</span>').join('');
-  document.getElementById('tienda').style.display = npc.id === 'lira' ? 'block' : 'none';
-  document.getElementById('panel-charla').style.display = 'block';
+  const hist = (typeof historialCharlas !== 'undefined' && historialCharlas[npc.nombre]) ? historialCharlas[npc.nombre] : [];
   const lista = document.getElementById('charla-mensajes');
   lista.innerHTML = '';
-  const hist = estado.chats[npc.id] || [];
-  if (!hist.length) {
-    agregarMensaje('npc', npc.nombre, npc.saludo);
-    estado.chats[npc.id] = [{ rol: 'npc', texto: npc.saludo }];
+  const info = document.createElement('div');
+  info.className = 'msg npc';
+  info.innerHTML = '📍 Está en ' + lugarCercano(npc) + ' · ' + npc.actividad + '<br><span style="color:#9e9e9e; font-size:8px;">' + npc.descripcion + '</span><br>💬 Suele decir: «' + npc.saludo + '»';
+  lista.appendChild(info);
+  if (hist.length) {
+    const t = document.createElement('div');
+    t.className = 'msg sistema';
+    t.textContent = '— Últimas cosas que dijo —';
+    lista.appendChild(t);
+    for (const h of hist.slice(-4)) {
+      const d = document.createElement('div');
+      d.className = 'msg npc';
+      d.innerHTML = '<b>' + npc.nombre + ':</b> ' + String(h).replace(/</g, '&lt;');
+      lista.appendChild(d);
+    }
   } else {
-    for (const m of hist) agregarMensaje(m.rol, m.rol === 'yo' ? 'Tú' : npc.nombre, m.texto);
+    const t = document.createElement('div');
+    t.className = 'msg sistema';
+    t.textContent = 'Aún no ha charlado con nadie...';
+    lista.appendChild(t);
   }
-  document.getElementById('charla-texto').focus();
+  document.getElementById('panel-charla').style.display = 'block';
   sonar(520, 0.06);
 }
-function cerrarCharla() {
+function cerrarFicha() {
   document.getElementById('panel-charla').style.display = 'none';
-  npcActual = null;
 }
-function agregarMensaje(rol, quien, texto) {
-  const lista = document.getElementById('charla-mensajes');
-  const div = document.createElement('div');
-  div.className = 'msg ' + rol;
-  div.innerHTML = '<b>' + quien + ':</b> ' + texto.replace(/</g, '&lt;');
-  lista.appendChild(div);
-  lista.scrollTop = lista.scrollHeight;
-  return div;
-}
-async function enviarMensaje() {
-  const input = document.getElementById('charla-texto');
-  const texto = input.value.trim();
-  if (!texto || !npcActual) return;
-  input.value = '';
-  const npc = npcActual;
-  estado.chats[npc.id] = estado.chats[npc.id] || [];
-  estado.chats[npc.id].push({ rol: 'yo', texto });
-  agregarMensaje('yo', 'Tú', texto);
-  const escribiendo = agregarMensaje('sistema', '', '✍️ ' + npc.nombre + ' está pensando...');
-  let respuesta = null;
-  if (estado.conIA && estado.clave) {
-    try {
-      respuesta = await llamarGroq(npc, estado.chats[npc.id]);
-    } catch (e) {
-      const msg = e.message === 'clave'
-        ? '⚠️ Tu clave de Groq no fue aceptada. Revisa la clave en el botón 🔑.'
-        : '⚠️ Groq no respondió. Te contesto con lo que sé de memoria.';
-      agregarMensaje('sistema', '', msg);
-    }
-  }
-  if (!respuesta) {
-    // Respuesta fija (modo sin IA o fallo de Groq): rota entre las del personaje
-    const i = (estado.chats[npc.id].filter(m => m.rol === 'npc').length) % npc.respuestas.length;
-    respuesta = npc.respuestas[i];
-  }
-  escribiendo.remove();
-  estado.chats[npc.id].push({ rol: 'npc', texto: respuesta });
-  agregarMensaje('npc', npc.nombre, respuesta);
-  guardar();
-  sonar(660, 0.06);
-  // ¿Misión completa?
-  if (npc.id === 'elda' && estado.gemas.every(Boolean) && !estado.victoria) {
-    estado.victoria = true;
-    guardar();
-    setTimeout(() => { document.getElementById('pantalla-victoria').style.display = 'flex'; }, 1800);
-  }
-}
-document.getElementById('charla-enviar').addEventListener('click', enviarMensaje);
-document.getElementById('charla-texto').addEventListener('keydown', e => { if (e.key === 'Enter') enviarMensaje(); });
-document.getElementById('charla-cerrar').addEventListener('click', cerrarCharla);
-document.getElementById('btn-hablar').addEventListener('click', () => { if (npcCercano) abrirCharla(npcCercano); });
-document.getElementById('btn-comprar').addEventListener('click', () => {
-  if (!npcActual || npcActual.id !== 'lira') return;
-  if (estado.oro < 5) {
-    agregarMensaje('npc', 'Lira', 'Ay, cielo, te faltan monedas. Una poción cuesta 5. ¡Recoge monedas por el pueblo!');
-    return;
-  }
-  estado.oro -= 5; estado.pociones++;
-  estado.chats['lira'].push({ rol: 'npc', texto: '¡Vendida! Una poción fresquita para ti, tesoro.' });
-  agregarMensaje('npc', 'Lira', '¡Vendida! Una poción fresquita para ti, tesoro.');
-  actualizarHUD(); guardar(); sonar(990, 0.08);
+document.getElementById('charla-cerrar').addEventListener('click', cerrarFicha);
+
+/* ---------- Botones del observador ---------- */
+document.getElementById('btn-pausa').addEventListener('click', ev => {
+  estado.pausa = !estado.pausa;
+  ev.currentTarget.textContent = estado.pausa ? '▶ Seguir' : '⏸ Pausa';
 });
+document.getElementById('btn-vel').addEventListener('click', ev => {
+  estado.velocidad = estado.velocidad === 1 ? 3 : 1;
+  ev.currentTarget.textContent = estado.velocidad === 1 ? '▶ 1×' : '⏩ 3×';
+});
+document.getElementById('btn-zoom-mas').addEventListener('click', () => cambiarZoom(1.25));
+document.getElementById('btn-zoom-menos').addEventListener('click', () => cambiarZoom(1 / 1.25));
 
 /* ---------- Pantalla de clave ---------- */
 function mostrarClave() { document.getElementById('pantalla-clave').style.display = 'flex'; }
@@ -744,8 +539,6 @@ function ocultarClave() { document.getElementById('pantalla-clave').style.displa
 function empezarJuego(conIA) {
   estado.conIA = conIA;
   ocultarClave();
-  cargar();
-  actualizarHUD();
   requestAnimationFrame(bucle);
 }
 document.getElementById('btn-probar').addEventListener('click', async () => {
@@ -772,27 +565,19 @@ document.getElementById('btn-sin-ia').addEventListener('click', () => empezarJue
 document.getElementById('btn-clave').addEventListener('click', () => {
   document.getElementById('input-clave').value = estado.clave || '';
   document.getElementById('estado-clave').textContent = estado.conIA
-    ? 'Estás jugando CON IA (Groq).'
-    : 'Estás jugando SIN IA (respuestas fijas). Pon tu clave para activar las personalidades.';
+    ? 'Estás observando CON IA (Groq).'
+    : 'Estás observando SIN IA (respuestas fijas). Pon tu clave para activar las personalidades.';
   mostrarClave();
 });
 document.getElementById('btn-reiniciar').addEventListener('click', () => {
-  if (!confirm('¿Empezar de nuevo? Se borra el progreso guardado.')) return;
-  localStorage.removeItem(PARTIDA_GUARDADA);
-  location.reload();
-});
-document.getElementById('btn-seguir').addEventListener('click', () => {
-  document.getElementById('pantalla-victoria').style.display = 'none';
-});
-document.getElementById('btn-otra').addEventListener('click', () => {
-  localStorage.removeItem(PARTIDA_GUARDADA);
+  if (!confirm('¿Reiniciar la observación? La página se recarga.')) return;
   location.reload();
 });
 
 /* ---------- Arranque ---------- */
 if (estado.clave) {
   document.getElementById('input-clave').value = estado.clave;
-  document.getElementById('estado-clave').innerHTML = '<span class="ok">Tienes una clave guardada. Pulsa «Probar clave y jugar» para continuar.</span>';
+  document.getElementById('estado-clave').innerHTML = '<span class="ok">Tienes una clave guardada. Pulsa «Probar clave y observar» para continuar.</span>';
 }
 </script>
 <script>
@@ -930,6 +715,8 @@ setTimeout(() => decidirDirector(), 8000);
 let burbujaActual = null;
 let dialogoActivo = false;
 const enfriamientoCharla = {};
+const historialCharlas = {};   // nombre -> [textos] (para la ficha del observador)
+let totalCharlas = 0;
 
 function registrarCharla(quien, texto) {
   const log = document.getElementById('charlas-log');
@@ -945,6 +732,12 @@ function registrarCharla(quien, texto) {
   const lineas = log.querySelectorAll('.linea');
   while (lineas.length > 8) log.querySelector('.linea').remove();
   log.scrollTop = log.scrollHeight;
+  historialCharlas[quien] = historialCharlas[quien] || [];
+  historialCharlas[quien].push(texto);
+  if (historialCharlas[quien].length > 6) historialCharlas[quien].shift();
+  totalCharlas++;
+  const num = document.getElementById('num-charlas');
+  if (num) num.textContent = totalCharlas;
 }
 
 async function iniciarDialogo(a, b) {
@@ -954,7 +747,7 @@ async function iniciarDialogo(a, b) {
   try {
     if (estado.conIA && estado.clave) {
       const sistema = 'Escribes diálogos cortos entre dos personajes de Villa Bruma. Responde SOLO con JSON válido, sin texto fuera del JSON.';
-      const usuario = a.nombre + ' (' + a.rol + '; rasgos: ' + RASGOS[a.id].join(', ') + ') se encuentra con ' + b.nombre + ' (' + b.rol + '; rasgos: ' + RASGOS[b.id].join(', ') + ') en ' + lugarCercano(a) + '. Escribe un intercambio corto de 3 turnos entre ellos, en español, con su personalidad, sobre la vida del pueblo. Devuelve SOLO este JSON: {"intercambio":[{"quien":"' + a.id + '","texto":"..."},{"quien":"' + b.id + '","texto":"..."},{"quien":"' + a.id + '","texto":"..."}]}. Cada texto, una frase corta.';
+      const usuario = a.nombre + ' (' + a.rol + '; ' + a.descripcion + ') se encuentra con ' + b.nombre + ' (' + b.rol + '; ' + b.descripcion + ') en ' + lugarCercano(a) + '. Escribe un intercambio corto de 3 turnos entre ellos, en español, con su personalidad, sobre la vida del pueblo. Devuelve SOLO este JSON: {"intercambio":[{"quien":"' + a.id + '","texto":"..."},{"quien":"' + b.id + '","texto":"..."},{"quien":"' + a.id + '","texto":"..."}]}. Cada texto, una frase corta.';
       const texto = await llamarGroqTexto(sistema, usuario, 400);
       lineas = extraerJSON(texto).intercambio;
     }
