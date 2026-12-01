@@ -72,6 +72,27 @@ La `descripcion` y la `pista` forman el prompt del sistema que recibe Groq,
 así que ahí vive su personalidad. Las `respuestas` solo se usan en el modo
 sin IA o si Groq falla.
 
+## 🏘️ Modo Civilización (`civilizacion.html`)
+
+El mismo pueblo, visto desde arriba, viviendo solo. Es un juego aparte
+dentro del mismo repositorio:
+
+- **Vista aérea grande** (mundo de 1600×1200, con zoom y cámara que se
+  arrastra) y **más habitantes**: empieza con 12 y puede crecer hasta 45.
+- **Se enamoran:** dos adultos solteros que pasan tiempo juntos (mejor junto
+  a la fogata) forman pareja; Groq escribe la crónica del romance.
+- **Tienen hijos:** las parejas con casa tienen bebés, que crecen hasta ser
+  adultos. Groq les pone nombre y escribe su nacimiento en la crónica.
+- **Pueden morir:** de viejos o de hambre, con lápida en el mapa y entrada
+  en la crónica. Si el pueblo se extingue, hay que fundarlo de nuevo.
+- **Tú colocas cosas:** 🌾 comida (5🪙), 🌳 árbol frutal (10🪙), 🏠 casa
+  (30🪙), 🔥 fogata (15🪙) y 💐 flores (3🪙). La comida mantiene viva a la
+  gente; sin casa, las parejas no tienen hijos. Cada adulto aporta 2🪙 al día.
+- **Crónica del pueblo:** cada romance, nacimiento y muerte queda registrado,
+  con Groq escribiendo las entradas si hay clave.
+- El progreso del pueblo se guarda solo en tu navegador y usa la misma clave
+  de Groq que el RPG.
+
 ## 🚀 Publicar en GitHub Pages
 
 1. Crea un repositorio público vacío (por ejemplo `rpg-groq`).

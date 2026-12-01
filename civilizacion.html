@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Villa Bruma — Civilización</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fondo:#1b2a1e; --panel:#243626; --borde:#4a7c59; --texto:#e8f5e9;
+    --acento:#ffd54f; --acento2:#81c784; --peligro:#ef5350; --azul:#64b5f6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--fondo); color:var(--texto);
+    font-family:'Press Start 2P', monospace; font-size:9px; line-height:1.8;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  header{
+    background:var(--panel); border-bottom:3px solid var(--borde);
+    padding:10px 12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  }
+  header h1{font-size:12px; color:var(--acento); margin-right:8px;}
+  .stat{background:#10200f; border:2px solid #33502f; border-radius:8px; padding:6px 9px; white-space:nowrap;}
+  .stat b{color:var(--acento);}
+  button{
+    font-family:inherit; font-size:9px; line-height:1.6; cursor:pointer;
+    background:var(--acento2); color:#123; border:2px solid var(--borde);
+    border-radius:8px; padding:8px 10px;
+  }
+  button.sec{background:#33502f; color:var(--texto);}
+  button.peligro{background:var(--peligro); color:#fff; border-color:#b71c1c;}
+  button:disabled{opacity:.5; cursor:default;}
+  button.sel{outline:3px solid var(--acento); background:#558b2f; color:#fff;}
+  #barra-herramientas{
+    background:#1e301f; border-bottom:2px solid var(--borde);
+    padding:8px 12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  }
+  #barra-herramientas .etiqueta{color:var(--acento2);}
+  #hint{color:#9e9e9e;}
+  main{flex:1; display:flex; min-height:0;}
+  #zona-juego{flex:1; position:relative; min-width:0;}
+  #juego{width:100%; height:100%; display:block; background:#2d4a2f; cursor:crosshair;}
+  #aviso{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    background:rgba(16,32,15,.92); border:2px solid var(--borde); border-radius:8px;
+    padding:8px 12px; display:none; max-width:90%; text-align:center; line-height:2;
+  }
+  aside{
+    width:300px; background:var(--panel); border-left:3px solid var(--borde);
+    display:flex; flex-direction:column; min-height:0;
+  }
+  aside h2{font-size:10px; color:var(--acento); padding:10px 12px 6px;}
+  #inspector{padding:0 12px 10px; border-bottom:2px solid var(--borde); font-size:8px; line-height:2.1; max-height:46%; overflow-y:auto;}
+  #inspector .nombre{font-size:11px; color:var(--acento);}
+  .rasgo{
+    display:inline-block; font-size:8px; background:#33502f; color:#c8e6c9;
+    border:1px solid var(--borde); border-radius:10px; padding:3px 7px; margin:2px 3px 2px 0;
+  }
+  #cronica{flex:1; overflow-y:auto; padding:0 12px 12px; font-size:8px; line-height:2;}
+  #cronica .entrada{margin-bottom:8px; border-bottom:1px dashed #33502f; padding-bottom:6px;}
+  #cronica .dia{color:var(--acento2);}
+  #pantalla-inicio{
+    position:fixed; inset:0; background:rgba(10,20,12,.94); z-index:50;
+    display:flex; align-items:center; justify-content:center; padding:16px; overflow-y:auto;
+  }
+  #pantalla-inicio .tarjeta{
+    background:var(--panel); border:3px solid var(--borde); border-radius:12px;
+    max-width:560px; width:100%; padding:22px; text-align:center;
+  }
+  #pantalla-inicio h1{font-size:15px; color:var(--acento); line-height:2; margin-bottom:12px;}
+  #pantalla-inicio p{font-size:9px; line-height:2.4; margin-bottom:14px; color:#c8e6c9;}
+  #pantalla-inicio input{
+    font-family:inherit; font-size:9px; width:100%; padding:10px;
+    background:#10200f; color:var(--texto); border:2px solid var(--borde); border-radius:8px; margin-bottom:10px;
+  }
+  #pantalla-inicio .botones{display:flex; gap:10px; flex-wrap:wrap; justify-content:center;}
+  .ok{color:var(--acento2);} .err{color:var(--peligro);}
+  @media (max-width:760px){
+    main{flex-direction:column;}
+    aside{width:100%; border-left:none; border-top:3px solid var(--borde); max-height:38%;}
+    header h1{font-size:10px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏘️ Villa Bruma: Civilización</h1>
+  <span class="stat">📅 Día <b id="stat-dia">1</b></span>
+  <span class="stat">👥 <b id="stat-pob">0</b> habitantes</span>
+  <span class="stat">🪙 <b id="stat-monedas">0</b></span>
+  <span class="stat">🏠 <b id="stat-casas">0</b> casas libres</span>
+  <span class="stat">🍼 <b id="stat-nac">0</b> · 🪦 <b id="stat-mue">0</b></span>
+  <button id="btn-pausa" class="sec">⏸ Pausa</button>
+  <button id="btn-vel" class="sec">▶ 1×</button>
+  <button id="btn-zoom-menos" class="sec">🔍−</button>
+  <button id="btn-zoom-mas" class="sec">🔍+</button>
+  <button id="btn-clave" class="sec">🔑 Clave Groq</button>
+  <button id="btn-reiniciar" class="peligro">↺ Nuevo pueblo</button>
+  <a href="index.html" style="color:var(--acento2); font-size:8px;">← Volver al RPG</a>
+</header>
+<div id="barra-herramientas">
+  <span class="etiqueta">Colocar:</span>
+  <button data-item="comida">🌾 Comida · 5🪙</button>
+  <button data-item="arbol">🌳 Árbol frutal · 10🪙</button>
+  <button data-item="casa">🏠 Casa · 30🪙</button>
+  <button data-item="fogata">🔥 Fogata · 15🪙</button>
+  <button data-item="flores">💐 Flores · 3🪙</button>
+  <button id="btn-inspeccionar" class="sel">🔍 Inspeccionar</button>
+  <span id="hint">Toca un habitante para ver quién es. Arrastra para mover la vista.</span>
+</div>
+<main>
+  <div id="zona-juego">
+    <canvas id="juego"></canvas>
+    <div id="aviso"></div>
+  </div>
+  <aside>
+    <h2>🔍 Habitante</h2>
+    <div id="inspector"><span style="color:#9e9e9e;">Toca un habitante en el mapa para ver su ficha: edad, rasgos, pareja, hijos y qué está haciendo.</span></div>
+    <h2>📜 Crónica del pueblo</h2>
+    <div id="cronica"></div>
+  </aside>
+</main>
+<div id="pantalla-inicio">
+  <div class="tarjeta">
+    <h1>🏘️ Villa Bruma:<br>Civilización</h1>
+    <p>Ya no eres un viajero: eres el guardián del pueblo.<br>
+    Coloca comida, casas, árboles y fogatas, y mira cómo la gente
+    <b>se enamora, tiene hijos, envejece y muere</b>.<br>
+    Cada habitante tiene su personalidad y su historia.<br>
+    Con tu clave de Groq, la crónica del pueblo se escribe sola.</p>
+    <input id="input-clave" type="password" placeholder="Clave de Groq (opcional, se guarda solo en tu navegador)">
+    <div id="estado-clave" style="margin-bottom:10px;"></div>
+    <div class="botones">
+      <button id="btn-con-ia">▶ Con IA (Groq)</button>
+      <button id="btn-sin-ia" class="sec">▶ Sin IA</button>
+    </div>
+    <div id="btn-continuar-wrap" style="margin-top:12px;"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   Villa Bruma: Civilización — un pueblo que vive solo
+   ============================================================ */
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const MODELO_1 = 'openai/gpt-oss-120b';
+const MODELO_2 = 'openai/gpt-oss-20b';
+const CLAVE_GUARDADA = 'villa-bruma-groq-key';
+const PARTIDA_GUARDADA = 'villa-bruma-civilizacion-v1';
+
+const MUNDO = { w: 1600, h: 1200 };
+const DIA_SEGUNDOS = 20;          // un día de juego dura 20 s reales a 1×
+const POBLACION_MAX = 45;
+const COSTOS = { comida: 5, arbol: 10, casa: 30, fogata: 15, flores: 3 };
+const NOMBRES_H = ['Mateo','Santiago','Diego','Lucas','Andrés','Tomás','Emilio','Javier','Carlos','Pedro','Luis','Miguel','Jorge','Raúl','Óscar','Hugo','Pablo','Martín','Álvaro','Nicolás'];
+const NOMBRES_M = ['Sofía','Lucía','Valentina','Camila','Mariana','Isabella','Fernanda','Daniela','Paola','Renata','Ana','Carmen','Elena','Rosa','Teresa','Claudia','Patricia','Alicia','Marta','Silvia'];
+const RASGOS_POSIBLES = ['Alegre','Tímido','Trabajador','Soñador','Curioso','Serio','Amable','Valiente','Callado','Bromista','Paciente','Inquieto'];
+const COLORES = ['#e57373','#f06292','#ba68c8','#9575cd','#7986cb','#64b5f6','#4db6ac','#81c784','#aed581','#dce775','#fff176','#ffb74d','#ff8a65','#a1887f'];
+const RASGOS_FUNDADORES = {
+  elda: ['Sabia','Pausada','Refranes'], bram: ['Ruidoso','Directo','Orgulloso'],
+  lira: ['Astuta','Regateadora','Simpática'], tobias: ['Serio','Vigilante','Leal'],
+  pipo: ['Curioso','Travieso','Soñador']
+};
+const ESTANQUE = { x: 1150, y: 120, w: 280, h: 170 };
+const PLAZA = { x: 800, y: 600, r: 130 };
+
+const estado = {
+  dia: 1, monedas: 100, nacimientos: 0, muertes: 0,
+  velocidad: 1, pausa: false, conIA: false,
+  clave: localStorage.getItem(CLAVE_GUARDADA) || ''
+};
+let aldeanos = [];      // {id,nombre,sexo,edad,x,y,tx,ty,estado,hambre,pareja,hijos,casa,rasgos,color,muerteEdad,afinidad:{},madre}
+let edificios = [];     // {id,tipo,x,y,porciones,ocupantes:[]}
+let tumbas = [];        // {x,y,nombre,dia}
+let burbujas = [];      // {x,y,emoji,hasta}
+let siguienteId = 1;
+let tiempoDia = 0;      // segundos acumulados dentro del día
+let itemSeleccionado = null;
+let inspeccionadoId = null;
+let chatEnfriamiento = 0;
+const camara = { x: 800, y: 600, zoom: 0.6 };
+let juegoIniciado = false;
+
+const canvas = document.getElementById('juego');
+const ctx = canvas.getContext('2d');
+function ajustarCanvas() {
+  const r = canvas.getBoundingClientRect();
+  canvas.width = Math.max(320, r.width);
+  canvas.height = Math.max(320, r.height);
+}
+window.addEventListener('resize', ajustarCanvas);
+
+/* ---------- Utilidades ---------- */
+const azar = n => Math.floor(Math.random() * n);
+const elegir = arr => arr[azar(arr.length)];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+function nombreAldeano(id) { const a = aldeanos.find(x => x.id === id); return a ? a.nombre : '¿?'; }
+function esAdulto(a) { return a.edad >= 16; }
+function esBebe(a) { return a.edad < 3; }
+function enEstanque(x, y) { return x > ESTANQUE.x - 20 && x < ESTANQUE.x + ESTANQUE.w + 20 && y > ESTANQUE.y - 20 && y < ESTANQUE.y + ESTANQUE.h + 20; }
+function aviso(texto, ms) {
+  const el = document.getElementById('aviso');
+  el.textContent = texto; el.style.display = 'block';
+  clearTimeout(aviso._t);
+  aviso._t = setTimeout(() => { el.style.display = 'none'; }, ms || 3500);
+}
+function extraerJSON(t) {
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('sin json');
+  return JSON.parse(t.slice(a, b + 1));
+}
+async function llamarGroqTexto(sistema, usuario, maxTokens) {
+  for (const modelo of [MODELO_1, MODELO_2]) {
+    const r = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + estado.clave },
+      body: JSON.stringify({ model: modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }], temperature: 0.9, max_tokens: maxTokens || 200 })
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const texto = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content || '').trim();
+      if (texto) return texto;
+    }
+    if (r.status === 401 || r.status === 403) throw new Error('clave');
+  }
+  throw new Error('groq');
+}
+
+/* ---------- Guardado ---------- */
+function guardar() {
+  try {
+    localStorage.setItem(PARTIDA_GUARDADA, JSON.stringify({
+      dia: estado.dia, monedas: estado.monedas, nacimientos: estado.nacimientos, muertes: estado.muertes,
+      aldeanos, edificios, tumbas, siguienteId
+    }));
+  } catch (e) {}
+}
+function cargarGuardado() {
+  try {
+    const s = JSON.parse(localStorage.getItem(PARTIDA_GUARDADA) || 'null');
+    if (!s || !s.aldeanos || !s.aldeanos.length) return null;
+    return s;
+  } catch (e) { return null; }
+}
+</script>
+<script>
+'use strict';
+/* ---------- Fundar el pueblo ---------- */
+function crearAldeano(datos) {
+  const a = Object.assign({
+    id: siguienteId++, nombre: 'Sin nombre', sexo: 'M', edad: 20,
+    x: 800, y: 600, tx: null, ty: null, estado: 'vagando', hambre: 20,
+    pareja: null, hijos: [], casa: null, rasgos: [], color: elegir(COLORES),
+    muerteEdad: 62 + azar(20), afinidad: {}, madre: null
+  }, datos);
+  aldeanos.push(a);
+  return a;
+}
+function fundarPueblo() {
+  aldeanos = []; edificios = []; tumbas = []; siguienteId = 1;
+  estado.dia = 1; estado.monedas = 100; estado.nacimientos = 0; estado.muertes = 0; tiempoDia = 0;
+  const fundadores = [
+    { nombre: 'Elda', sexo: 'F', edad: 68, x: 780, y: 560, rasgos: RASGOS_FUNDADORES.elda, color: '#9575cd' },
+    { nombre: 'Bram', sexo: 'M', edad: 41, x: 700, y: 660, rasgos: RASGOS_FUNDADORES.bram, color: '#e57373' },
+    { nombre: 'Lira', sexo: 'F', edad: 35, x: 880, y: 640, rasgos: RASGOS_FUNDADORES.lira, color: '#f06292' },
+    { nombre: 'Tobías', sexo: 'M', edad: 29, x: 840, y: 520, rasgos: RASGOS_FUNDADORES.tobias, color: '#64b5f6' },
+    { nombre: 'Pipo', sexo: 'M', edad: 9, x: 760, y: 700, rasgos: RASGOS_FUNDADORES.pipo, color: '#81c784' }
+  ];
+  for (const f of fundadores) crearAldeano(f);
+  const extra = [
+    { nombre: 'Mateo', sexo: 'M', edad: 24 }, { nombre: 'Lucía', sexo: 'F', edad: 22 },
+    { nombre: 'Diego', sexo: 'M', edad: 33 }, { nombre: 'Sofía', sexo: 'F', edad: 27 },
+    { nombre: 'Andrés', sexo: 'M', edad: 45 }, { nombre: 'Valentina', sexo: 'F', edad: 19 },
+    { nombre: 'Tomás', sexo: 'M', edad: 52 }
+  ];
+  for (const e of extra) {
+    crearAldeano(Object.assign(e, {
+      x: 650 + azar(300), y: 450 + azar(300),
+      rasgos: [elegir(RASGOS_POSIBLES), elegir(RASGOS_POSIBLES)]
+    }));
+  }
+  // edificios iniciales: 3 casas, 2 árboles, 1 fogata, 1 comida
+  edificios.push(
+    { id: siguienteId++, tipo: 'casa', x: 640, y: 480, ocupantes: [] },
+    { id: siguienteId++, tipo: 'casa', x: 960, y: 480, ocupantes: [] },
+    { id: siguienteId++, tipo: 'casa', x: 640, y: 760, ocupantes: [] },
+    { id: siguienteId++, tipo: 'arbol', x: 500, y: 600, porciones: 5 },
+    { id: siguienteId++, tipo: 'arbol', x: 1100, y: 700, porciones: 5 },
+    { id: siguienteId++, tipo: 'fogata', x: 800, y: 600 },
+    { id: siguienteId++, tipo: 'comida', x: 860, y: 560, porciones: 5 }
+  );
+  agregarCronica('🏘️', 'Se fundó Villa Bruma con 12 habitantes. El pueblo empieza a vivir.');
+  actualizarStats();
+}
+
+/* ---------- Crónica ---------- */
+function agregarCronica(icono, texto) {
+  const log = document.getElementById('cronica');
+  const div = document.createElement('div');
+  div.className = 'entrada';
+  const d = document.createElement('span');
+  d.className = 'dia'; d.textContent = 'Día ' + estado.dia + ' ';
+  div.appendChild(d);
+  div.appendChild(document.createTextNode(icono + ' ' + texto));
+  log.prepend(div);
+  const items = log.querySelectorAll('.entrada');
+  while (items.length > 40) log.querySelector('.entrada:last-child').remove();
+}
+async function cronicaGroq(tipo, contexto, alternativa) {
+  if (!estado.conIA || !estado.clave) { agregarCronica('📜', alternativa); return; }
+  try {
+    const sistema = 'Eres el cronista de Villa Bruma, un pueblo pequeño. Escribes la crónica del pueblo en español, en 1 o 2 frases cortas, con ternura y un poco de humor. Responde SOLO con JSON válido, sin texto fuera del JSON.';
+    const usuario = 'Evento: ' + tipo + '. ' + contexto + ' Devuelve SOLO este JSON: {"frase":"..."}';
+    const texto = await llamarGroqTexto(sistema, usuario, 150);
+    agregarCronica('📜', extraerJSON(texto).frase);
+  } catch (e) { agregarCronica('📜', alternativa); }
+}
+
+/* ---------- Comer ---------- */
+function comidaMasCercana(a) {
+  let mejor = null, md = 1e9;
+  for (const e of edificios) {
+    if ((e.tipo === 'comida' || e.tipo === 'arbol') && (e.porciones || 0) > 0) {
+      const d = dist(a, e);
+      if (d < md) { md = d; mejor = e; }
+    }
+  }
+  return mejor;
+}
+function comer(a, fuente) {
+  fuente.porciones -= 1;
+  a.hambre = Math.max(0, a.hambre - 45);
+  a.estado = 'comiendo';
+  burbujas.push({ x: a.x, y: a.y - 24, emoji: '😋', hasta: performance.now() + 2500 });
+  if (fuente.porciones <= 0 && fuente.tipo === 'comida') {
+    edificios = edificios.filter(e => e !== fuente);
+  }
+}
+
+/* ---------- Movimiento y decisiones ---------- */
+function puntoAleatorio() {
+  for (let i = 0; i < 10; i++) {
+    const x = 80 + Math.random() * (MUNDO.w - 160);
+    const y = 80 + Math.random() * (MUNDO.h - 160);
+    if (!enEstanque(x, y)) return { x, y };
+  }
+  return { x: 800, y: 600 };
+}
+function fogataCercana(a) {
+  return edificios.some(e => e.tipo === 'fogata' && dist(a, e) < 100);
+}
+function decidirAccion(a) {
+  if (esBebe(a)) { a.estado = 'con mamá'; return; }
+  if (a.hambre > 60) {
+    const fuente = comidaMasCercana(a);
+    if (fuente) { a.tx = fuente.x; a.ty = fuente.y; a.estado = 'buscando comida'; a.objetivoComida = fuente.id; return; }
+  }
+  const r = Math.random();
+  if (a.pareja) {
+    const p = aldeanos.find(x => x.id === a.pareja);
+    if (p && r < 0.35) { a.tx = p.x + (Math.random() * 40 - 20); a.ty = p.y + (Math.random() * 40 - 20); a.estado = 'con su pareja'; return; }
+  }
+  if (r < 0.25) {
+    const f = edificios.find(e => e.tipo === 'fogata');
+    if (f) { a.tx = f.x + (Math.random() * 60 - 30); a.ty = f.y + (Math.random() * 60 - 30); a.estado = 'junto a la fogata'; return; }
+  }
+  if (r < 0.45) { a.tx = PLAZA.x + (Math.random() * 160 - 80); a.ty = PLAZA.y + (Math.random() * 160 - 80); a.estado = 'paseando por la plaza'; return; }
+  if (r < 0.6) {
+    const otro = elegir(aldeanos.filter(x => x !== a && !esBebe(x)));
+    if (otro) { a.tx = otro.x; a.ty = otro.y; a.estado = 'a charlar'; return; }
+  }
+  const p = puntoAleatorio();
+  a.tx = p.x; a.ty = p.y; a.estado = 'vagando';
+}
+function moverAldeanos(dt) {
+  for (const a of aldeanos) {
+    if (esBebe(a)) {
+      const m = aldeanos.find(x => x.id === a.madre);
+      if (m) { a.x = m.x + 12; a.y = m.y + 12; }
+      continue;
+    }
+    if (a.tx === null || a.tx === undefined) { decidirAccion(a); continue; }
+    const dx = a.tx - a.x, dy = a.ty - a.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 10) {
+      // llegó: ¿era comida?
+      if (a.objetivoComida) {
+        const fuente = edificios.find(e => e.id === a.objetivoComida);
+        if (fuente && (fuente.porciones || 0) > 0) comer(a, fuente);
+        a.objetivoComida = null;
+      }
+      a.tx = null; a.ty = null;
+      a.estado = 'descansando';
+      continue;
+    }
+    const v = (esAdulto(a) ? 55 : 42) * dt;
+    let nx = a.x + dx / d * v, ny = a.y + dy / d * v;
+    if (enEstanque(nx, ny)) { // rodear el estanque: desviarse
+      nx = a.x; ny = a.y + (a.y < ESTANQUE.y ? -v : v);
+    }
+    a.x = Math.max(30, Math.min(MUNDO.w - 30, nx));
+    a.y = Math.max(30, Math.min(MUNDO.h - 30, ny));
+  }
+}
+
+/* ---------- Charlas y enamoramiento ---------- */
+function vigilarEncuentros() {
+  if (!juegoIniciado || estado.pausa) return;
+  for (let i = 0; i < aldeanos.length; i++) {
+    for (let j = i + 1; j < aldeanos.length; j++) {
+      const a = aldeanos[i], b = aldeanos[j];
+      if (esBebe(a) || esBebe(b)) continue;
+      if (dist(a, b) < 55 && Math.random() < 0.4) {
+        burbujas.push({ x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 26, emoji: '💬', hasta: performance.now() + 2200 });
+        if (esAdulto(a) && esAdulto(b) && !a.pareja && !b.pareja && a.edad <= 55 && b.edad <= 55) {
+          const g = (fogataCercana(a) || fogataCercana(b)) ? 16 : 9;
+          a.afinidad[b.id] = (a.afinidad[b.id] || 0) + g + azar(6);
+          b.afinidad[a.id] = (b.afinidad[a.id] || 0) + g + azar(6);
+          if (a.afinidad[b.id] >= 100) formarPareja(a, b);
+        }
+      }
+    }
+  }
+}
+function casaLibre() {
+  return edificios.find(e => e.tipo === 'casa' && (e.ocupantes || []).filter(id => {
+    const o = aldeanos.find(x => x.id === id);
+    return o && esAdulto(o);
+  }).length < 2);
+}
+function formarPareja(a, b) {
+  a.pareja = b.id; b.pareja = a.id;
+  const casa = casaLibre();
+  if (casa) {
+    casa.ocupantes = casa.ocupantes || [];
+    casa.ocupantes.push(a.id, b.id);
+    a.casa = casa.id; b.casa = casa.id;
+  }
+  burbujas.push({ x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 30, emoji: '💕', hasta: performance.now() + 5000 });
+  cronicaGroq('enamoramiento', a.nombre + ' (' + a.edad + ' años, ' + a.rasgos.join(', ') + ') y ' + b.nombre + ' (' + b.edad + ' años, ' + b.rasgos.join(', ') + ') se enamoraron en Villa Bruma.',
+    '💕 ' + a.nombre + ' y ' + b.nombre + ' se enamoraron.');
+}
+
+/* ---------- Nacimientos ---------- */
+async function intentarNacimiento(a, b) {
+  if (aldeanos.length >= POBLACION_MAX) return;
+  const casa = edificios.find(e => e.id === a.casa);
+  if (!casa || (casa.ocupantes || []).length >= 6) return;
+  const sexo = Math.random() < 0.5 ? 'M' : 'F';
+  let nombre = elegir(sexo === 'M' ? NOMBRES_H : NOMBRES_M);
+  let frase = '🍼 Nació ' + nombre + ', hijo de ' + a.nombre + ' y ' + b.nombre + '.';
+  if (estado.conIA && estado.clave) {
+    try {
+      const sistema = 'Eres el cronista de Villa Bruma. Responde SOLO con JSON válido, sin texto fuera del JSON.';
+      const usuario = 'Nació un bebé en Villa Bruma, hijo de ' + a.nombre + ' y ' + b.nombre + '. Inventa un nombre bonito en español para el bebé y escribe una frase corta y tierna sobre su nacimiento. Devuelve SOLO este JSON: {"nombre":"...","frase":"..."}';
+      const obj = extraerJSON(await llamarGroqTexto(sistema, usuario, 150));
+      if (obj.nombre) nombre = String(obj.nombre).replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ ]/g, '').trim() || nombre;
+      if (obj.frase) frase = '🍼 ' + obj.frase;
+    } catch (e) {}
+  }
+  const bebe = crearAldeano({
+    nombre, sexo, edad: 0,
+    x: a.x + 14, y: a.y + 14,
+    rasgos: [elegir(RASGOS_POSIBLES), elegir(RASGOS_POSIBLES)],
+    madre: a.id, casa: casa.id
+  });
+  casa.ocupantes.push(bebe.id);
+  a.hijos.push(bebe.id); b.hijos.push(bebe.id);
+  estado.nacimientos++;
+  agregarCronica('🍼', frase.replace(/^🍼 /, ''));
+  burbujas.push({ x: bebe.x, y: bebe.y - 22, emoji: '🍼', hasta: performance.now() + 5000 });
+  actualizarStats();
+}
+
+/* ---------- Muertes ---------- */
+function morir(a, causa) {
+  aldeanos = aldeanos.filter(x => x !== a);
+  if (a.pareja) {
+    const p = aldeanos.find(x => x.id === a.pareja);
+    if (p) { p.pareja = null; }
+  }
+  for (const e of edificios) {
+    if (e.ocupantes) e.ocupantes = e.ocupantes.filter(id => id !== a.id);
+  }
+  tumbas.push({ x: a.x, y: a.y, nombre: a.nombre, dia: estado.dia });
+  estado.muertes++;
+  if (inspeccionadoId === a.id) { inspeccionadoId = null; mostrarInspector(null); }
+  cronicaGroq('muerte', a.nombre + ' murió a los ' + a.edad + ' años en Villa Bruma. Causa: ' + causa + '. Sus rasgos eran: ' + a.rasgos.join(', ') + '.',
+    '🪦 ' + a.nombre + ' murió a los ' + a.edad + ' años (' + causa + '). El pueblo lo recuerda.');
+  actualizarStats();
+}
+
+/* ---------- El paso de los días ---------- */
+async function avanzarDia() {
+  estado.dia++;
+  // envejecer y hambre
+  for (const a of [...aldeanos]) {
+    a.edad += 1;
+    a.hambre = Math.min(100, a.hambre + 5);
+    if (a.edad >= a.muerteEdad) { morir(a, 'de viejo'); continue; }
+    if (a.hambre >= 100) { morir(a, 'de hambre'); continue; }
+  }
+  // ingresos: cada adulto aporta 2 monedas
+  const adultos = aldeanos.filter(esAdulto).length;
+  estado.monedas += adultos * 2;
+  // los árboles dan fruta
+  for (const e of edificios) {
+    if (e.tipo === 'arbol') e.porciones = Math.min(5, (e.porciones || 0) + 1);
+  }
+  // las tumbas viejas se desvanecen
+  tumbas = tumbas.filter(t => estado.dia - t.dia <= 3);
+  // nacimientos: cada pareja con casa tiene una oportunidad
+  for (const a of [...aldeanos]) {
+    if (a.pareja && a.id < a.pareja) {
+      const b = aldeanos.find(x => x.id === a.pareja);
+      if (b && esAdulto(a) && esAdulto(b) && a.edad <= 48 && b.edad <= 48 && Math.random() < 0.16) {
+        await intentarNacimiento(a, b);
+      }
+    }
+  }
+  if (aldeanos.length === 0) {
+    agregarCronica('💀', 'El pueblo se extinguió... No queda nadie en Villa Bruma.');
+    aviso('💀 El pueblo se extinguió. Pulsa «↺ Nuevo pueblo» para fundarlo de nuevo.', 8000);
+  } else if (aldeanos.length >= 20 && !estado._hito20) {
+    estado._hito20 = true;
+    cronicaGroq('hito', 'Villa Bruma llegó a 20 habitantes. El pueblo crece.',
+      '🎉 ¡Villa Bruma ya tiene 20 habitantes!');
+  }
+  actualizarStats();
+  guardar();
+}
+
+/* ---------- Colocar elementos ---------- */
+function colocar(item, wx, wy) {
+  const costo = COSTOS[item];
+  if (estado.monedas < costo) { aviso('No tienes suficientes monedas (cuesta ' + costo + '🪙).'); return; }
+  if (wx < 40 || wx > MUNDO.w - 40 || wy < 40 || wy > MUNDO.h - 40) { aviso('Demasiado cerca del borde del mapa.'); return; }
+  if (enEstanque(wx, wy)) { aviso('No se puede construir en el estanque.'); return; }
+  if (edificios.some(e => dist({ x: wx, y: wy }, e) < 45)) { aviso('Demasiado cerca de otra construcción.'); return; }
+  const nuevo = { id: siguienteId++, tipo: item, x: wx, y: wy };
+  if (item === 'comida' || item === 'arbol') nuevo.porciones = 5;
+  if (item === 'casa') nuevo.ocupantes = [];
+  edificios.push(nuevo);
+  estado.monedas -= costo;
+  const nombres = { comida: '🌾 Comida', arbol: '🌳 Árbol frutal', casa: '🏠 Casa', fogata: '🔥 Fogata', flores: '💐 Flores' };
+  aviso(nombres[item] + ' colocado por ' + costo + '🪙.');
+  actualizarStats();
+  guardar();
+}
+</script>
+<script>
+'use strict';
+/* ---------- Cámara ---------- */
+function aPantalla(wx, wy) {
+  return { x: (wx - camara.x) * camara.zoom + canvas.width / 2, y: (wy - camara.y) * camara.zoom + canvas.height / 2 };
+}
+function aMundo(sx, sy) {
+  return { x: (sx - canvas.width / 2) / camara.zoom + camara.x, y: (sy - canvas.height / 2) / camara.zoom + camara.y };
+}
+function centrarCamara() {
+  camara.x = Math.max(canvas.width / 2 / camara.zoom, Math.min(MUNDO.w - canvas.width / 2 / camara.zoom, camara.x));
+  camara.y = Math.max(canvas.height / 2 / camara.zoom, Math.min(MUNDO.h - canvas.height / 2 / camara.zoom, camara.y));
+  if (canvas.width / camara.zoom >= MUNDO.w) camara.x = MUNDO.w / 2;
+  if (canvas.height / camara.zoom >= MUNDO.h) camara.y = MUNDO.h / 2;
+}
+
+/* ---------- Dibujo ---------- */
+const manchas = [];
+for (let i = 0; i < 260; i++) manchas.push({ x: Math.random() * MUNDO.w, y: Math.random() * MUNDO.h, r: 20 + Math.random() * 60, c: Math.random() < 0.5 ? '#2a452c' : '#33502f' });
+const arbolesBorde = [];
+for (let i = 0; i < 46; i++) {
+  const lado = i % 4;
+  if (lado === 0) arbolesBorde.push({ x: 20 + Math.random() * 60, y: Math.random() * MUNDO.h });
+  if (lado === 1) arbolesBorde.push({ x: MUNDO.w - 80 + Math.random() * 60, y: Math.random() * MUNDO.h });
+  if (lado === 2) arbolesBorde.push({ x: Math.random() * MUNDO.w, y: 20 + Math.random() * 60 });
+  if (lado === 3) arbolesBorde.push({ x: Math.random() * MUNDO.w, y: MUNDO.h - 80 + Math.random() * 60 });
+}
+function dibujar() {
+  ctx.fillStyle = '#2d4a2f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(camara.zoom, camara.zoom);
+  ctx.translate(-camara.x, -camara.y);
+  // suelo
+  ctx.fillStyle = '#3a5c33';
+  ctx.fillRect(0, 0, MUNDO.w, MUNDO.h);
+  for (const m of manchas) { ctx.fillStyle = m.c; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); }
+  // plaza
+  ctx.fillStyle = '#8d6e63';
+  ctx.beginPath(); ctx.arc(PLAZA.x, PLAZA.y, PLAZA.r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#a1887f';
+  ctx.beginPath(); ctx.arc(PLAZA.x, PLAZA.y, PLAZA.r - 18, 0, Math.PI * 2); ctx.fill();
+  // estanque
+  ctx.fillStyle = '#4fc3f7';
+  ctx.beginPath(); ctx.roundRect(ESTANQUE.x, ESTANQUE.y, ESTANQUE.w, ESTANQUE.h, 40); ctx.fill();
+  ctx.fillStyle = '#81d4fa';
+  ctx.beginPath(); ctx.roundRect(ESTANQUE.x + 20, ESTANQUE.y + 20, ESTANQUE.w - 40, ESTANQUE.h - 40, 30); ctx.fill();
+  // gran roble
+  ctx.fillStyle = '#5d4037'; ctx.fillRect(285, 235, 30, 40);
+  ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(300, 220, 55, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#43a047'; ctx.beginPath(); ctx.arc(300, 200, 38, 0, Math.PI * 2); ctx.fill();
+  // bosque del borde
+  for (const t of arbolesBorde) {
+    ctx.fillStyle = '#1b5e20'; ctx.beginPath(); ctx.arc(t.x, t.y, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(t.x, t.y, 17, 0, Math.PI * 2); ctx.fill();
+  }
+  // tumbas
+  for (const t of tumbas) {
+    ctx.fillStyle = '#9e9e9e';
+    ctx.beginPath(); ctx.roundRect(t.x - 10, t.y - 12, 20, 24, 6); ctx.fill();
+    ctx.fillStyle = '#616161'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('✝', t.x, t.y + 5); ctx.textAlign = 'left';
+  }
+  // edificios
+  for (const e of edificios) dibujarEdificio(e);
+  // aldeanos ordenados por Y
+  const lista = [...aldeanos].sort((a, b) => a.y - b.y);
+  for (const a of lista) dibujarAldeano(a);
+  // burbujas
+  const ahora = performance.now();
+  burbujas = burbujas.filter(b => b.hasta > ahora);
+  ctx.font = '16px monospace'; ctx.textAlign = 'center';
+  for (const b of burbujas) ctx.fillText(b.emoji, b.x, b.y);
+  ctx.textAlign = 'left';
+  ctx.restore();
+}
+function dibujarEdificio(e) {
+  if (e.tipo === 'casa') {
+    ctx.fillStyle = '#8d6e63'; ctx.fillRect(e.x - 26, e.y - 20, 52, 40);
+    ctx.fillStyle = '#b71c1c';
+    ctx.beginPath(); ctx.moveTo(e.x - 30, e.y - 18); ctx.lineTo(e.x, e.y - 44); ctx.lineTo(e.x + 30, e.y - 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(e.x - 6, e.y - 2, 12, 22);
+  } else if (e.tipo === 'arbol') {
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(e.x - 4, e.y, 8, 16);
+    ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(e.x, e.y - 8, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ef5350';
+    for (let i = 0; i < (e.porciones || 0); i++) {
+      const ang = i * 1.3;
+      ctx.beginPath(); ctx.arc(e.x + Math.cos(ang) * 13, e.y - 8 + Math.sin(ang) * 13, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (e.tipo === 'fogata') {
+    ctx.fillStyle = '#78909c';
+    for (let i = 0; i < 6; i++) { const ang = i * 1.05; ctx.beginPath(); ctx.arc(e.x + Math.cos(ang) * 16, e.y + Math.sin(ang) * 16, 5, 0, Math.PI * 2); ctx.fill(); }
+    const llama = 10 + Math.sin(performance.now() / 150) * 3;
+    ctx.fillStyle = '#ff9800'; ctx.beginPath(); ctx.arc(e.x, e.y, llama, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.arc(e.x, e.y, llama * 0.55, 0, Math.PI * 2); ctx.fill();
+  } else if (e.tipo === 'comida') {
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath(); ctx.arc(e.x, e.y, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff8f00'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('🌾', e.x, e.y + 4); ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('×' + (e.porciones || 0), e.x + 12, e.y - 10);
+  } else if (e.tipo === 'flores') {
+    const colores = ['#f06292', '#fff176', '#ba68c8', '#ff8a65'];
+    for (let i = 0; i < 6; i++) {
+      const ang = i * 1.05;
+      ctx.fillStyle = colores[i % colores.length];
+      ctx.beginPath(); ctx.arc(e.x + Math.cos(ang) * 12, e.y + Math.sin(ang) * 12, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+function dibujarAldeano(a) {
+  const r = esBebe(a) ? 5 : (esAdulto(a) ? 9 : 7);
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(a.x, a.y + r + 2, r + 2, 3, 0, 0, Math.PI * 2); ctx.fill();
+  // cuerpo
+  ctx.fillStyle = a.color;
+  ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.fill();
+  // cabeza
+  ctx.fillStyle = '#ffcc9e';
+  ctx.beginPath(); ctx.arc(a.x, a.y - r - 3, r * 0.62, 0, Math.PI * 2); ctx.fill();
+  // corazón de pareja
+  if (a.pareja) {
+    ctx.fillStyle = '#f06292'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('♥', a.x + r + 4, a.y - r - 6); ctx.textAlign = 'left';
+  }
+  // seleccionado
+  if (a.id === inspeccionadoId) {
+    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(a.x, a.y, r + 6, 0, Math.PI * 2); ctx.stroke();
+  }
+  // nombre
+  if (camara.zoom >= 0.85 || a.id === inspeccionadoId || ['Elda','Bram','Lira','Tobías','Pipo'].includes(a.nombre)) {
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(a.nombre, a.x, a.y - r - 14); ctx.textAlign = 'left';
+  }
+}
+
+/* ---------- Inspector y estadísticas ---------- */
+function mostrarInspector(a) {
+  const el = document.getElementById('inspector');
+  if (!a) { el.innerHTML = '<span style="color:#9e9e9e;">Toca un habitante en el mapa para ver su ficha: edad, rasgos, pareja, hijos y qué está haciendo.</span>'; return; }
+  const pareja = a.pareja ? nombreAldeano(a.pareja) : 'soltero/a';
+  const hijos = a.hijos.length ? a.hijos.map(nombreAldeano).join(', ') : 'ninguno';
+  const casa = a.casa ? 'sí' : 'no';
+  const etapa = esBebe(a) ? '👶 bebé' : (esAdulto(a) ? '🧑 adulto' : '🧒 niño/a');
+  el.innerHTML =
+    '<span class="nombre">' + a.nombre + '</span> · ' + etapa + ' · ' + a.edad + ' años<br>' +
+    a.rasgos.map(r => '<span class="rasgo">' + r + '</span>').join('') + '<br>' +
+    '💕 Pareja: ' + pareja + '<br>' +
+    '👶 Hijos: ' + hijos + '<br>' +
+    '🏠 Casa: ' + casa + ' · 🍗 Hambre: ' + Math.round(a.hambre) + '%<br>' +
+    '📍 Ahora: ' + a.estado;
+}
+function actualizarStats() {
+  document.getElementById('stat-dia').textContent = estado.dia;
+  document.getElementById('stat-pob').textContent = aldeanos.length;
+  document.getElementById('stat-monedas').textContent = estado.monedas;
+  const libres = edificios.filter(e => e.tipo === 'casa' && (e.ocupantes || []).filter(id => {
+    const o = aldeanos.find(x => x.id === id);
+    return o && esAdulto(o);
+  }).length < 2).length;
+  document.getElementById('stat-casas').textContent = libres;
+  document.getElementById('stat-nac').textContent = estado.nacimientos;
+  document.getElementById('stat-mue').textContent = estado.muertes;
+}
+
+/* ---------- Entrada: colocar, inspeccionar, mover cámara ---------- */
+let arrastrando = false, arrastreX = 0, arrastreY = 0, seMovio = false;
+function posEnCanvas(ev) {
+  const r = canvas.getBoundingClientRect();
+  const t = ev.touches ? ev.touches[0] : ev;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+canvas.addEventListener('mousedown', ev => { arrastrando = true; seMovio = false; const p = posEnCanvas(ev); arrastreX = p.x; arrastreY = p.y; });
+canvas.addEventListener('mousemove', ev => {
+  if (!arrastrando) return;
+  const p = posEnCanvas(ev);
+  const dx = p.x - arrastreX, dy = p.y - arrastreY;
+  if (Math.abs(dx) + Math.abs(dy) > 6) seMovio = true;
+  if (seMovio && !itemSeleccionado) {
+    camara.x -= dx / camara.zoom; camara.y -= dy / camara.zoom;
+    centrarCamara();
+    arrastreX = p.x; arrastreY = p.y;
+  }
+});
+canvas.addEventListener('mouseup', ev => {
+  arrastrando = false;
+  if (seMovio) return;
+  const p = posEnCanvas(ev);
+  const w = aMundo(p.x, p.y);
+  if (itemSeleccionado) { colocar(itemSeleccionado, w.x, w.y); return; }
+  let mejor = null, md = 1e9;
+  for (const a of aldeanos) {
+    const d = Math.hypot(a.x - w.x, a.y - w.y);
+    if (d < md) { md = d; mejor = a; }
+  }
+  if (mejor && md < 24 / camara.zoom + 8) { inspeccionadoId = mejor.id; mostrarInspector(mejor); }
+  else { inspeccionadoId = null; mostrarInspector(null); }
+});
+canvas.addEventListener('mouseleave', () => { arrastrando = false; });
+document.querySelectorAll('#barra-herramientas button[data-item]').forEach(b => {
+  b.addEventListener('click', () => {
+    const item = b.dataset.item;
+    if (itemSeleccionado === item) { seleccionarItem(null); return; }
+    seleccionarItem(item);
+  });
+});
+function seleccionarItem(item) {
+  itemSeleccionado = item;
+  document.querySelectorAll('#barra-herramientas button[data-item]').forEach(b => b.classList.toggle('sel', b.dataset.item === item));
+  document.getElementById('btn-inspeccionar').classList.toggle('sel', !item);
+  document.getElementById('hint').textContent = item
+    ? 'Toca el mapa para colocar (' + COSTOS[item] + '🪙). Pulsa el botón otra vez para cancelar.'
+    : 'Toca un habitante para ver quién es. Arrastra para mover la vista.';
+  canvas.style.cursor = item ? 'copy' : 'crosshair';
+}
+document.getElementById('btn-inspeccionar').addEventListener('click', () => seleccionarItem(null));
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') seleccionarItem(null);
+  const paso = 60 / camara.zoom;
+  if (ev.key === 'ArrowLeft' || ev.key === 'a') { camara.x -= paso; centrarCamara(); }
+  if (ev.key === 'ArrowRight' || ev.key === 'd') { camara.x += paso; centrarCamara(); }
+  if (ev.key === 'ArrowUp' || ev.key === 'w') { camara.y -= paso; centrarCamara(); }
+  if (ev.key === 'ArrowDown' || ev.key === 's') { camara.y += paso; centrarCamara(); }
+});
+
+/* ---------- Botones ---------- */
+document.getElementById('btn-pausa').addEventListener('click', ev => {
+  estado.pausa = !estado.pausa;
+  ev.currentTarget.textContent = estado.pausa ? '▶ Seguir' : '⏸ Pausa';
+});
+document.getElementById('btn-vel').addEventListener('click', ev => {
+  estado.velocidad = estado.velocidad === 1 ? 3 : 1;
+  ev.currentTarget.textContent = estado.velocidad === 1 ? '▶ 1×' : '⏩ 3×';
+});
+document.getElementById('btn-zoom-mas').addEventListener('click', () => { camara.zoom = Math.min(1.6, camara.zoom + 0.2); centrarCamara(); });
+document.getElementById('btn-zoom-menos').addEventListener('click', () => { camara.zoom = Math.max(0.35, camara.zoom - 0.2); centrarCamara(); });
+document.getElementById('btn-clave').addEventListener('click', () => {
+  document.getElementById('pantalla-inicio').style.display = 'flex';
+});
+document.getElementById('btn-reiniciar').addEventListener('click', () => {
+  if (!confirm('¿Fundar un pueblo nuevo? Se borra el pueblo actual.')) return;
+  localStorage.removeItem(PARTIDA_GUARDADA);
+  location.reload();
+});
+
+/* ---------- Bucle principal ---------- */
+let ultimo = performance.now();
+let acumuladorEncuentros = 0;
+function bucle(ahora) {
+  const dt = Math.min((ahora - ultimo) / 1000, 0.05);
+  ultimo = ahora;
+  if (juegoIniciado && !estado.pausa) {
+    moverAldeanos(dt);
+    tiempoDia += dt * estado.velocidad;
+    acumuladorEncuentros += dt;
+    if (acumuladorEncuentros > 1.5) { acumuladorEncuentros = 0; vigilarEncuentros(); }
+    if (tiempoDia >= DIA_SEGUNDOS) { tiempoDia = 0; avanzarDia(); }
+    if (inspeccionadoId) {
+      const a = aldeanos.find(x => x.id === inspeccionadoId);
+      if (a) mostrarInspector(a);
+    }
+  }
+  dibujar();
+  requestAnimationFrame(bucle);
+}
+
+/* ---------- Arranque ---------- */
+function empezar(conIA, continuar) {
+  estado.conIA = conIA;
+  const clave = document.getElementById('input-clave').value.trim();
+  if (clave) { estado.clave = clave; localStorage.setItem(CLAVE_GUARDADA, clave); }
+  if (continuar) {
+    const s = cargarGuardado();
+    estado.dia = s.dia; estado.monedas = s.monedas; estado.nacimientos = s.nacimientos; estado.muertes = s.muertes;
+    aldeanos = s.aldeanos; edificios = s.edificios; tumbas = s.tumbas || []; siguienteId = s.siguienteId;
+    agregarCronica('🏘️', 'Continuamos en Villa Bruma: día ' + estado.dia + ', ' + aldeanos.length + ' habitantes.');
+  } else {
+    fundarPueblo();
+  }
+  document.getElementById('pantalla-inicio').style.display = 'none';
+  juegoIniciado = true;
+  actualizarStats();
+  ajustarCanvas();
+  centrarCamara();
+}
+document.getElementById('btn-con-ia').addEventListener('click', () => empezar(true, false));
+document.getElementById('btn-sin-ia').addEventListener('click', () => empezar(false, false));
+if (estado.clave) {
+  document.getElementById('input-clave').value = estado.clave;
+  document.getElementById('estado-clave').innerHTML = '<span class="ok">Tienes una clave guardada. Pulsa «Con IA» para usarla.</span>';
+}
+const guardadoPrevio = cargarGuardado();
+if (guardadoPrevio) {
+  const wrap = document.getElementById('btn-continuar-wrap');
+  const b = document.createElement('button');
+  b.className = 'sec';
+  b.textContent = '▶ Continuar pueblo (Día ' + guardadoPrevio.dia + ', ' + guardadoPrevio.aldeanos.length + ' habitantes)';
+  b.addEventListener('click', () => empezar(!!estado.clave, true));
+  wrap.appendChild(b);
+}
+ajustarCanvas();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
